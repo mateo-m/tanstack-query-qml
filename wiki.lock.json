@@ -1,11 +1,460 @@
 {
-  "wiki": "086f7303ae982db8c12940703e170e2ec14d2324",
-  "pages": {
-    "Components": "48f5e05ba7f2cba7479bc0ad",
-    "Development": "39627705bebff46ec12f62d7",
-    "Differences": "02a574d1b089ea7f4d224547",
-    "Getting-started": "f45405f50e1c5bf9cef457f6",
-    "Home": "afd734d17d7796a808ae0e0f",
-    "README": "a0d8eacb066e551a35ac5188"
+ "wiki": "2b44ce491ad1af56cfc3624727f552538d6477c6",
+ "sections": {
+  "Components": {
+   "text": "778717b7693d",
+   "code": {
+    "qml/InfiniteQuery.qml": "0f69fad98a69",
+    "qml/Mutation.qml": "a9f1d9290d1d",
+    "qml/Observer.qml": "33d0f68b62a3",
+    "qml/Observer.qml#client": "bed16a3d7690",
+    "qml/Observer.qml#internals.apply": "625da52d0396",
+    "qml/Observer.qml#internals.show": "deaa78e05813",
+    "qml/Observer.qml#observer": "8e9f65969c29",
+    "qml/Observer.qml#options": "2808d93f141b",
+    "qml/Query.qml": "a9f1d9290d1d",
+    "qml/TanStackQuery.qml#client": "4f41b64dfcb4",
+    "qml/qmldir": "fb52de08a0f7"
+   }
+  },
+  "Components#everything-else": {
+   "text": "33b7f79ca0dc",
+   "code": {
+    "qml/Query.qml": "a9f1d9290d1d",
+    "qml/TanStackQuery.qml#client": "4f41b64dfcb4",
+    "src/query-core.ts": "9bfe006a968d",
+    "src/query-core.ts#fireHostTimer": "1d82478bdc32",
+    "src/query-core.ts#installHostTimers": "cfad14b76e39"
+   }
+  },
+  "Components#infinitequery": {
+   "text": "d1f28b92dfff",
+   "code": {
+    "qml/InfiniteQuery.qml": "0f69fad98a69",
+    "qml/InfiniteQuery.qml#createObserver": "3e26980a2d23",
+    "qml/InfiniteQuery.qml#fetchNextPage": "c1919ff6ec12",
+    "qml/InfiniteQuery.qml#fetchPreviousPage": "d24d15ac3645",
+    "qml/InfiniteQuery.qml#hasNextPage": "91ac647fedfc",
+    "qml/InfiniteQuery.qml#hasPreviousPage": "ff06ef075b64",
+    "qml/InfiniteQuery.qml#isFetchNextPageError": "342590ce45e1",
+    "qml/InfiniteQuery.qml#isFetchPreviousPageError": "5b17deb52a0c",
+    "qml/InfiniteQuery.qml#isFetchingNextPage": "cff32ae86df1",
+    "qml/InfiniteQuery.qml#isFetchingPreviousPage": "4f5ef6b5b873",
+    "qml/Query.qml": "a9f1d9290d1d"
+   }
+  },
+  "Components#mutation": {
+   "text": "e56be4f849e3",
+   "code": {
+    "qml/Mutation.qml": "a9f1d9290d1d",
+    "qml/Mutation.qml#context": "b8fbf8fb90fb",
+    "qml/Mutation.qml#createObserver": "a5d7e34669d5",
+    "qml/Mutation.qml#data": "480494ed4524",
+    "qml/Mutation.qml#error": "15d1205a0330",
+    "qml/Mutation.qml#failureCount": "47ec3d4a5bf8",
+    "qml/Mutation.qml#failureReason": "c686308b3e5b",
+    "qml/Mutation.qml#isError": "68527ac9b725",
+    "qml/Mutation.qml#isIdle": "0d9a2538ba60",
+    "qml/Mutation.qml#isPaused": "b466b832b3e0",
+    "qml/Mutation.qml#isPending": "f6e47158d5ac",
+    "qml/Mutation.qml#isSuccess": "0ed36e7e9d55",
+    "qml/Mutation.qml#mutate": "19374cd4defb",
+    "qml/Mutation.qml#mutateAsync": "8c0c1768acd3",
+    "qml/Mutation.qml#reset": "ffe14798d6c8",
+    "qml/Mutation.qml#status": "e9f9c0b2cb6b",
+    "qml/Mutation.qml#submittedAt": "cc05f43a3c82",
+    "qml/Mutation.qml#variables": "2350ea9ad919",
+    "qml/Query.qml#status": "31051d7da24f"
+   }
+  },
+  "Components#query": {
+   "text": "143c337190b8",
+   "code": {
+    "qml/Observer.qml": "33d0f68b62a3",
+    "qml/Observer.qml#Component.onCompleted": "ea4092d656cb",
+    "qml/Observer.qml#client": "bed16a3d7690",
+    "qml/Observer.qml#createObserver": "d1030719696b",
+    "qml/Observer.qml#internals": "bbe65e89ba73",
+    "qml/Observer.qml#internals.applied": "173acf620cbf",
+    "qml/Observer.qml#internals.apply": "625da52d0396",
+    "qml/Observer.qml#internals.call": "be8233a4cffc",
+    "qml/Observer.qml#internals.calls": "5b1ff5f56466",
+    "qml/Observer.qml#internals.finishPromise": "d17c60eb766d",
+    "qml/Observer.qml#internals.isApplying": "f666d55f009b",
+    "qml/Observer.qml#internals.isBehind": "bb0bc8259593",
+    "qml/Observer.qml#internals.isChanged": "ac6199a5d8e2",
+    "qml/Observer.qml#internals.isLeaving": "fa15c0f6e834",
+    "qml/Observer.qml#internals.leave": "9cb156835e0a",
+    "qml/Observer.qml#internals.listen": "5e5cb649cacc",
+    "qml/Observer.qml#internals.observer": "d155d1bf602d",
+    "qml/Observer.qml#internals.rank": "103be65fad67",
+    "qml/Observer.qml#internals.runCalls": "42aed13ac8f5",
+    "qml/Observer.qml#internals.runCallsLater": "b7f919dbe32e",
+    "qml/Observer.qml#internals.show": "deaa78e05813",
+    "qml/Observer.qml#internals.start": "a64234019269",
+    "qml/Observer.qml#internals.subscription": "39f164620532",
+    "qml/Observer.qml#observer": "8e9f65969c29",
+    "qml/Observer.qml#onClientChanged": "4775060fe5e5",
+    "qml/Observer.qml#onOptionsChanged": "5048288e8e9a",
+    "qml/Observer.qml#options": "2808d93f141b",
+    "qml/Query.qml": "a9f1d9290d1d",
+    "qml/Query.qml#createObserver": "b16fe9533455",
+    "qml/Query.qml#data": "480494ed4524",
+    "qml/Query.qml#dataUpdatedAt": "6d63c0734240",
+    "qml/Query.qml#error": "15d1205a0330",
+    "qml/Query.qml#errorUpdateCount": "9a46e2e41c87",
+    "qml/Query.qml#errorUpdatedAt": "643ccfabb8b0",
+    "qml/Query.qml#failureCount": "47ec3d4a5bf8",
+    "qml/Query.qml#failureReason": "c686308b3e5b",
+    "qml/Query.qml#fetchStatus": "5529e6650504",
+    "qml/Query.qml#isEnabled": "a243c3af639f",
+    "qml/Query.qml#isError": "68527ac9b725",
+    "qml/Query.qml#isFetched": "19762816cfd7",
+    "qml/Query.qml#isFetchedAfterMount": "d0fe41bba634",
+    "qml/Query.qml#isFetching": "53abc84c11fa",
+    "qml/Query.qml#isInitialLoading": "4807e40913a5",
+    "qml/Query.qml#isLoading": "072c09d20e00",
+    "qml/Query.qml#isLoadingError": "616bd30563ab",
+    "qml/Query.qml#isPaused": "b466b832b3e0",
+    "qml/Query.qml#isPending": "c40678c19ad1",
+    "qml/Query.qml#isPlaceholderData": "e8d1ae298bf4",
+    "qml/Query.qml#isRefetchError": "8dbec3cd2d4d",
+    "qml/Query.qml#isRefetching": "84271ad9e192",
+    "qml/Query.qml#isStale": "7b1d6f02b92f",
+    "qml/Query.qml#isSuccess": "0ed36e7e9d55",
+    "qml/Query.qml#promise": "0747b535ef5d",
+    "qml/Query.qml#refetch": "334cce23b1df",
+    "qml/Query.qml#status": "31051d7da24f"
+   }
+  },
+  "Components#queryclientprovider": {
+   "text": "dce8263adf7c",
+   "code": {
+    "qml/QueryClientProvider.qml": "8ef4ac5c02cd",
+    "qml/QueryClientProvider.qml#client": "bd03e4db3b52",
+    "qml/QueryClientProvider.qml#onClientChanged": "633e305be0c4"
+   }
+  },
+  "Components#tanstackquery": {
+   "text": "dbe97cf28c5e",
+   "code": {
+    "qml/Query.qml": "a9f1d9290d1d",
+    "qml/TanStackQuery.qml": "b41b6c02a829",
+    "qml/TanStackQuery.qml#client": "4f41b64dfcb4"
+   }
+  },
+  "Development": {
+   "text": "8d1b5d8aba6c",
+   "code": {
+    ".github/actions/check/action.yml#description": "b2447dad1205",
+    ".github/actions/check/action.yml#name": "332d19302b0a",
+    ".github/actions/check/action.yml#runs.steps": "34d25e85ca61",
+    ".github/actions/check/action.yml#runs.using": "d2d4cf08a4be",
+    ".github/workflows/ci.yml#concurrency.cancel-in-progress": "b5bea41b6c62",
+    ".github/workflows/ci.yml#concurrency.group": "ab6a7f277b23",
+    ".github/workflows/ci.yml#jobs.check": "cbf40ecb2713",
+    ".github/workflows/ci.yml#name": "b20c89e9a85d",
+    ".github/workflows/ci.yml#on.pull_request": "74234e98afe7",
+    ".github/workflows/ci.yml#on.workflow_call": "74234e98afe7",
+    ".github/workflows/ci.yml#permissions.contents": "6f3658822a73",
+    ".github/workflows/release.yml#jobs.release": "529132844f76",
+    ".github/workflows/release.yml#name": "3c449ba17a33",
+    ".github/workflows/release.yml#on.push": "b8aee65b54d6",
+    ".github/workflows/release.yml#permissions.contents": "6f3658822a73",
+    "package.json#description": "cda2e76ac2b4",
+    "package.json#exports.\"./tanstack-query/*\"": "b81ab6dd8eb0",
+    "package.json#files": "57515764a38d",
+    "package.json#license": "529fc91e3f97",
+    "package.json#name": "bb29598673d6",
+    "package.json#repository.type": "0649df1501d6",
+    "package.json#repository.url": "ec1117435c03",
+    "package.json#scripts.\"test:upstream\"": "b0c7e2b45c86",
+    "package.json#scripts.build": "14b717d4e205",
+    "package.json#scripts.test": "ed84c98ca9ed",
+    "package.json#scripts.typecheck": "65f5c1f73656",
+    "package.json#scripts.wiki": "7384d674fdb9",
+    "package.json#type": "51b03279c071",
+    "package.json#version": "e3b0c44298fc",
+    "src/query-core.ts": "9bfe006a968d"
+   }
+  },
+  "Development#a-new-version-of-tanstack-query": {
+   "text": "04d44d1dd3eb",
+   "code": {
+    "package.json#scripts.\"test:upstream\"": "b0c7e2b45c86",
+    "package.json#scripts.test": "ed84c98ca9ed",
+    "src/query-core.ts": "9bfe006a968d",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into a new query\".failure": "e3d014ea1a6f",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into a new query\".reason": "98545faf1132",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into a new query\".suite": "f50f97ebff2b",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into an existing query\".failure": "e3d014ea1a6f",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into an existing query\".reason": "98545faf1132",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into an existing query\".suite": "f50f97ebff2b",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should rehydrate synchronous thenable immediately\".failure": "e3d014ea1a6f",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should rehydrate synchronous thenable immediately\".reason": "98545faf1132",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should rehydrate synchronous thenable immediately\".suite": "f50f97ebff2b",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into a new cache entry\".failure": "e3d014ea1a6f",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into a new cache entry\".reason": "98545faf1132",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into a new cache entry\".suite": "f50f97ebff2b",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into an existing cache entry\".failure": "e3d014ea1a6f",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into an existing cache entry\".reason": "98545faf1132",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into an existing cache entry\".suite": "f50f97ebff2b",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should set status to success when rehydrating an existing pending query with a synchronously resolved promise\".failure": "e3d014ea1a6f",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should set status to success when rehydrating an existing pending query with a synchronously resolved promise\".reason": "98545faf1132",
+    "tests/upstream/differences.json#\"dehydration and rehydration > should set status to success when rehydrating an existing pending query with a synchronously resolved promise\".suite": "f50f97ebff2b",
+    "tests/upstream/differences.json#\"mutationObserver > erroneous mutation callback > onError and onSettled is transferred to different execution context where it is reported\".failure": "39556daba7ea",
+    "tests/upstream/differences.json#\"mutationObserver > erroneous mutation callback > onError and onSettled is transferred to different execution context where it is reported\".reason": "82bab83815a2",
+    "tests/upstream/differences.json#\"mutationObserver > erroneous mutation callback > onError and onSettled is transferred to different execution context where it is reported\".suite": "3ff26b5caee7",
+    "tests/upstream/differences.json#\"mutationObserver > erroneous mutation callback > onSuccess and onSettled is transferred to different execution context where it is reported\".failure": "39556daba7ea",
+    "tests/upstream/differences.json#\"mutationObserver > erroneous mutation callback > onSuccess and onSettled is transferred to different execution context where it is reported\".reason": "82bab83815a2",
+    "tests/upstream/differences.json#\"mutationObserver > erroneous mutation callback > onSuccess and onSettled is transferred to different execution context where it is reported\".suite": "3ff26b5caee7",
+    "tests/upstream/differences.json#\"mutations > erroneous mutation callback > error by global onSettled triggers onError callback, calling global onSettled callback twice\".failure": "b80ba6650dad",
+    "tests/upstream/differences.json#\"mutations > erroneous mutation callback > error by global onSettled triggers onError callback, calling global onSettled callback twice\".reason": "82bab83815a2",
+    "tests/upstream/differences.json#\"mutations > erroneous mutation callback > error by global onSettled triggers onError callback, calling global onSettled callback twice\".suite": "81738228c4c9",
+    "tests/upstream/differences.json#\"mutations > erroneous mutation callback > error by mutations onSettled triggers onError callback, calling both onSettled callbacks twice\".failure": "b80ba6650dad",
+    "tests/upstream/differences.json#\"mutations > erroneous mutation callback > error by mutations onSettled triggers onError callback, calling both onSettled callbacks twice\".reason": "82bab83815a2",
+    "tests/upstream/differences.json#\"mutations > erroneous mutation callback > error by mutations onSettled triggers onError callback, calling both onSettled callbacks twice\".suite": "81738228c4c9",
+    "tests/upstream/differences.json#\"mutations > erroneous mutation callback > errors by onError and consecutive onSettled callbacks are transferred to different execution context where it are reported\".failure": "f04993a5a6ab",
+    "tests/upstream/differences.json#\"mutations > erroneous mutation callback > errors by onError and consecutive onSettled callbacks are transferred to different execution context where it are reported\".reason": "82bab83815a2",
+    "tests/upstream/differences.json#\"mutations > erroneous mutation callback > errors by onError and consecutive onSettled callbacks are transferred to different execution context where it are reported\".suite": "81738228c4c9"
+   }
+  },
+  "Development#release": {
+   "text": "6545b489fe90",
+   "code": {
+    "package.json#version": "e3b0c44298fc"
+   }
+  },
+  "Development#this-wiki": {
+   "text": "ba35b055b3bf",
+   "code": {
+    ".github/workflows/wiki.yml#concurrency": "259a98e30b61",
+    ".github/workflows/wiki.yml#jobs.check": "595ccd2d6163",
+    ".github/workflows/wiki.yml#jobs.edits": "29ba9d9466e7",
+    ".github/workflows/wiki.yml#jobs.publish": "3adbfadae75d",
+    ".github/workflows/wiki.yml#name": "e31fc311a4e6",
+    ".github/workflows/wiki.yml#on.gollum": "74234e98afe7",
+    ".github/workflows/wiki.yml#on.push": "cb81c466687e",
+    ".github/workflows/wiki.yml#permissions.contents": "6f3658822a73"
+   }
+  },
+  "Differences": {
+   "text": "a57d84021439",
+   "code": {
+    "src/query-core.ts": "9bfe006a968d"
+   }
+  },
+  "Differences#in-the-app": {
+   "text": "fb331aa95dd1",
+   "code": {
+    "qml/TanStackQuery.qml": "b41b6c02a829",
+    "qml/TanStackQuery.qml#Component.onCompleted": "2c45ba73c1c2",
+    "qml/TanStackQuery.qml#application": "2cec050d032c",
+    "qml/TanStackQuery.qml#application.onStateChanged": "6b78a95be106",
+    "qml/TanStackQuery.qml#application.target": "89d0f932b877",
+    "qml/TanStackQuery.qml#client": "4f41b64dfcb4",
+    "qml/TanStackQuery.qml#createSubscription": "4b1cba977bb5",
+    "qml/TanStackQuery.qml#mount": "36a0c9f79835",
+    "qml/TanStackQuery.qml#mounted": "a05ee22d90d3",
+    "qml/TanStackQuery.qml#onClientChanged": "bfba7671170d",
+    "qml/TanStackQuery.qml#readVisibility": "b90e8f0b827d",
+    "qml/TanStackQuery.qml#stopTimer": "c7752b7e9f78",
+    "qml/TanStackQuery.qml#subscription": "a6d7ca2fbdf1",
+    "qml/TanStackQuery.qml#subscription.QtObject": "46aecd5bc324",
+    "qml/TanStackQuery.qml#subscription.QtObject.applyLater": "6c8c1e11be75",
+    "qml/TanStackQuery.qml#subscription.QtObject.close": "ffee0f93a72a",
+    "qml/TanStackQuery.qml#subscription.QtObject.later": "bca8ecb7cc07",
+    "qml/TanStackQuery.qml#subscription.QtObject.later.interval": "53fbde0c49f6",
+    "qml/TanStackQuery.qml#subscription.QtObject.later.onTriggered": "710d50cfa3fe",
+    "qml/TanStackQuery.qml#subscription.QtObject.onOwnerChanged": "cbcbc0d0a8de",
+    "qml/TanStackQuery.qml#subscription.QtObject.open": "cd17601058b9",
+    "qml/TanStackQuery.qml#subscription.QtObject.owner": "c08b0d41f428",
+    "qml/TanStackQuery.qml#subscription.QtObject.release": "3e01e54870a1",
+    "qml/TanStackQuery.qml#subscription.QtObject.since": "93cf47684f75",
+    "qml/TanStackQuery.qml#timer": "da5183d816f2",
+    "qml/TanStackQuery.qml#timer.Timer": "cdeec2b374c1",
+    "qml/TanStackQuery.qml#timer.Timer.handle": "21e4f139a5a5",
+    "qml/TanStackQuery.qml#timer.Timer.onTriggered": "2bfefc1e5538",
+    "qml/TanStackQuery.qml#timer.Timer.running": "ba58d01cc371",
+    "qml/TanStackQuery.qml#timers": "c3279410d611",
+    "src/query-core.ts": "9bfe006a968d",
+    "src/query-core.ts#fireHostTimer": "1d82478bdc32",
+    "src/query-core.ts#installHostTimers": "cfad14b76e39"
+   }
+  },
+  "Differences#in-your-code": {
+   "text": "a0612c6f3692",
+   "code": {
+    "qml/Mutation.qml": "a9f1d9290d1d",
+    "qml/Mutation.qml#isSuccess": "0ed36e7e9d55",
+    "qml/Observer.qml": "33d0f68b62a3",
+    "qml/Observer.qml#Component.onCompleted": "ea4092d656cb",
+    "qml/Observer.qml#client": "bed16a3d7690",
+    "qml/Observer.qml#createObserver": "d1030719696b",
+    "qml/Observer.qml#internals": "bbe65e89ba73",
+    "qml/Observer.qml#internals.applied": "173acf620cbf",
+    "qml/Observer.qml#internals.apply": "625da52d0396",
+    "qml/Observer.qml#internals.call": "be8233a4cffc",
+    "qml/Observer.qml#internals.calls": "5b1ff5f56466",
+    "qml/Observer.qml#internals.finishPromise": "d17c60eb766d",
+    "qml/Observer.qml#internals.isApplying": "f666d55f009b",
+    "qml/Observer.qml#internals.isBehind": "bb0bc8259593",
+    "qml/Observer.qml#internals.isChanged": "ac6199a5d8e2",
+    "qml/Observer.qml#internals.isLeaving": "fa15c0f6e834",
+    "qml/Observer.qml#internals.leave": "9cb156835e0a",
+    "qml/Observer.qml#internals.listen": "5e5cb649cacc",
+    "qml/Observer.qml#internals.observer": "d155d1bf602d",
+    "qml/Observer.qml#internals.rank": "103be65fad67",
+    "qml/Observer.qml#internals.runCalls": "42aed13ac8f5",
+    "qml/Observer.qml#internals.runCallsLater": "b7f919dbe32e",
+    "qml/Observer.qml#internals.show": "deaa78e05813",
+    "qml/Observer.qml#internals.start": "a64234019269",
+    "qml/Observer.qml#internals.subscription": "39f164620532",
+    "qml/Observer.qml#observer": "8e9f65969c29",
+    "qml/Observer.qml#onClientChanged": "4775060fe5e5",
+    "qml/Observer.qml#onOptionsChanged": "5048288e8e9a",
+    "qml/Observer.qml#options": "2808d93f141b",
+    "qml/Query.qml": "a9f1d9290d1d",
+    "qml/Query.qml#data": "480494ed4524",
+    "qml/Query.qml#isError": "68527ac9b725",
+    "qml/Query.qml#isPending": "c40678c19ad1",
+    "qml/Query.qml#isSuccess": "0ed36e7e9d55",
+    "qml/Query.qml#refetch": "334cce23b1df",
+    "qml/QueryClientProvider.qml": "8ef4ac5c02cd",
+    "qml/TanStackQuery.qml": "b41b6c02a829",
+    "qml/TanStackQuery.qml#Component.onCompleted": "2c45ba73c1c2",
+    "qml/TanStackQuery.qml#application": "2cec050d032c",
+    "qml/TanStackQuery.qml#application.onStateChanged": "6b78a95be106",
+    "qml/TanStackQuery.qml#application.target": "89d0f932b877",
+    "qml/TanStackQuery.qml#client": "4f41b64dfcb4",
+    "qml/TanStackQuery.qml#createSubscription": "4b1cba977bb5",
+    "qml/TanStackQuery.qml#mount": "36a0c9f79835",
+    "qml/TanStackQuery.qml#mounted": "a05ee22d90d3",
+    "qml/TanStackQuery.qml#onClientChanged": "bfba7671170d",
+    "qml/TanStackQuery.qml#readVisibility": "b90e8f0b827d",
+    "qml/TanStackQuery.qml#stopTimer": "c7752b7e9f78",
+    "qml/TanStackQuery.qml#subscription": "a6d7ca2fbdf1",
+    "qml/TanStackQuery.qml#subscription.QtObject": "46aecd5bc324",
+    "qml/TanStackQuery.qml#subscription.QtObject.applyLater": "6c8c1e11be75",
+    "qml/TanStackQuery.qml#subscription.QtObject.close": "ffee0f93a72a",
+    "qml/TanStackQuery.qml#subscription.QtObject.later": "bca8ecb7cc07",
+    "qml/TanStackQuery.qml#subscription.QtObject.later.interval": "53fbde0c49f6",
+    "qml/TanStackQuery.qml#subscription.QtObject.later.onTriggered": "710d50cfa3fe",
+    "qml/TanStackQuery.qml#subscription.QtObject.onOwnerChanged": "cbcbc0d0a8de",
+    "qml/TanStackQuery.qml#subscription.QtObject.open": "cd17601058b9",
+    "qml/TanStackQuery.qml#subscription.QtObject.owner": "c08b0d41f428",
+    "qml/TanStackQuery.qml#subscription.QtObject.release": "3e01e54870a1",
+    "qml/TanStackQuery.qml#subscription.QtObject.since": "93cf47684f75",
+    "qml/TanStackQuery.qml#timer": "da5183d816f2",
+    "qml/TanStackQuery.qml#timer.Timer": "cdeec2b374c1",
+    "qml/TanStackQuery.qml#timer.Timer.handle": "21e4f139a5a5",
+    "qml/TanStackQuery.qml#timer.Timer.onTriggered": "2bfefc1e5538",
+    "qml/TanStackQuery.qml#timer.Timer.running": "ba58d01cc371",
+    "qml/TanStackQuery.qml#timers": "c3279410d611"
+   }
+  },
+  "Differences#tests": {
+   "text": "0a2d1e4ea645",
+   "code": {
+    "package.json#scripts.\"test:upstream\"": "b0c7e2b45c86",
+    "package.json#scripts.test": "ed84c98ca9ed"
+   }
+  },
+  "Getting-started": {
+   "text": "359993a376e5",
+   "code": {}
+  },
+  "Getting-started#1-add-the-folder": {
+   "text": "b46d42bc4ec1",
+   "code": {
+    "package.json#description": "cda2e76ac2b4",
+    "package.json#exports.\"./tanstack-query/*\"": "b81ab6dd8eb0",
+    "package.json#files": "57515764a38d",
+    "package.json#license": "529fc91e3f97",
+    "package.json#name": "bb29598673d6",
+    "package.json#repository.type": "0649df1501d6",
+    "package.json#repository.url": "ec1117435c03",
+    "package.json#scripts.\"test:upstream\"": "b0c7e2b45c86",
+    "package.json#scripts.build": "14b717d4e205",
+    "package.json#scripts.test": "ed84c98ca9ed",
+    "package.json#scripts.typecheck": "65f5c1f73656",
+    "package.json#scripts.wiki": "7384d674fdb9",
+    "package.json#type": "51b03279c071",
+    "package.json#version": "e3b0c44298fc"
+   }
+  },
+  "Getting-started#2-write-a-request": {
+   "text": "a01f3bdde18a",
+   "code": {
+    "qml/TanStackQuery.qml": "b41b6c02a829"
+   }
+  },
+  "Getting-started#3-load-a-list": {
+   "text": "0291022e04e8",
+   "code": {
+    "qml/Observer.qml#options": "2808d93f141b",
+    "qml/Query.qml": "a9f1d9290d1d",
+    "qml/Query.qml#data": "480494ed4524",
+    "qml/Query.qml#error": "15d1205a0330",
+    "qml/Query.qml#isError": "68527ac9b725",
+    "qml/Query.qml#isPending": "c40678c19ad1"
+   }
+  },
+  "Getting-started#4-change-something-on-the-server": {
+   "text": "145ccbbb674b",
+   "code": {
+    "qml/Mutation.qml": "a9f1d9290d1d",
+    "qml/Mutation.qml#context": "b8fbf8fb90fb",
+    "qml/Mutation.qml#data": "480494ed4524",
+    "qml/Mutation.qml#isPending": "f6e47158d5ac",
+    "qml/Mutation.qml#mutate": "19374cd4defb",
+    "qml/Observer.qml#client": "bed16a3d7690",
+    "qml/QueryClientProvider.qml#client": "bd03e4db3b52",
+    "qml/TanStackQuery.qml#client": "4f41b64dfcb4"
+   }
+  },
+  "Home": {
+   "text": "cbcfb7335542",
+   "code": {
+    "qml/InfiniteQuery.qml": "0f69fad98a69",
+    "qml/Mutation.qml": "a9f1d9290d1d",
+    "qml/Query.qml": "a9f1d9290d1d",
+    "qml/QueryClientProvider.qml": "8ef4ac5c02cd"
+   }
+  },
+  "README#credits": {
+   "text": "d89d11b80bd5",
+   "code": {}
+  },
+  "README#documentation": {
+   "text": "dcdf9d395a19",
+   "code": {}
+  },
+  "README#license": {
+   "text": "bf3cbac0471f",
+   "code": {
+    "LICENSE": "3d7ba3120e63"
+   }
+  },
+  "README#tanstack-query-qml": {
+   "text": "72e8b5c054d7",
+   "code": {
+    "src/query-core.ts": "9bfe006a968d"
+   }
+  },
+  "README#usage": {
+   "text": "e2c01883b9fd",
+   "code": {
+    "qml/Query.qml": "a9f1d9290d1d",
+    "qml/Query.qml#data": "480494ed4524",
+    "qml/Query.qml#error": "15d1205a0330",
+    "qml/Query.qml#isError": "68527ac9b725",
+    "qml/Query.qml#isPending": "c40678c19ad1"
+   }
+  },
+  "wiki.json": {
+   "text": "a3fe73d54a98",
+   "code": {}
   }
+ }
 }

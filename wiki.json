@@ -1,68 +1,16 @@
 {
-  "pages": {
-    "README": [
-      "qml/*",
-      "package.json"
-    ],
-    "Home": [
-      "qml/qmldir"
-    ],
-    "Getting-started": [
-      "example/*",
-      "qml/*"
-    ],
-    "Components": [
-      "qml/*",
-      "src/query-core.ts"
-    ],
-    "Differences": [
-      "qml/*",
-      "src/query-core.ts",
-      "tests/upstream/differences.json"
-    ],
-    "Development": [
-      "package.json",
-      "tools/*",
-      "tests/upstream/run.ts",
-      ".github/workflows/release.yml",
-      ".github/actions/check/action.yml"
-    ]
-  },
-  "code": [
-    "qml/*",
-    "src/*"
-  ],
-  "surface": [
+  "api": [
     {
       "qml": "qml"
     }
   ],
-  "qml": {
-    "header": "import QtQuick 2.15\nimport \"tanstack-query\"",
-    "folders": {
-      "tanstack-query": "tanstack-query",
-      ".": "example"
-    }
-  },
-  "facts": [
-    {
-      "page": "README",
-      "says": "`@tanstack/query-core` 5.101.4",
-      "file": "package.json",
-      "code": "\"@tanstack/query-core\": \"5.101.4\""
-    },
-    {
-      "page": "Components",
-      "says": "| `options` | `var` | `({})` |",
-      "file": "qml/Observer.qml",
-      "code": "property var options: ({})"
-    },
-    {
-      "page": "Components",
-      "says": "| `client` | `var` | `TanStackQuery.client` |",
-      "file": "qml/Observer.qml",
-      "code": "property var client: TanStackQuery.client"
-    }
+  "ignore": [
+    "tests",
+    "example",
+    "tools",
+    "vendor",
+    "tsconfig.json",
+    "package.json#devDependencies"
   ],
   "internal": [
     "TanStackQuery.mounted",
@@ -73,35 +21,49 @@
     "TanStackQuery.mount",
     "TanStackQuery.subscription",
     "TanStackQuery.createSubscription",
-    "TanStackQuery.readVisibility"
+    "TanStackQuery.readVisibility",
+    "Observer.createObserver",
+    "Observer.internals"
   ],
-  "inherited": [
-    "Query.options",
-    "Query.client",
-    "Mutation.options",
-    "Mutation.client"
-  ],
-  "external": [
-    "useQuery",
-    "useInfiniteQuery",
-    "useMutation",
-    "useQueryClient",
-    "useQueries",
-    "useIsFetching",
-    "useIsMutating",
-    "useMutationState",
-    "getPreviousPageParam",
-    "onMutate",
-    "QueryCache",
-    "MutationCache",
-    "QueriesObserver",
-    "skipToken",
-    "keepPreviousData",
-    "onDataChanged",
-    "throwOnError",
-    "signal",
-    "abort",
-    "main",
-    "experimental_prefetchInRender"
-  ]
+  "external": {
+    "TanStack Query": [
+      "useQuery",
+      "useInfiniteQuery",
+      "useMutation",
+      "useQueryClient",
+      "useQueries",
+      "useIsFetching",
+      "useIsMutating",
+      "useMutationState",
+      "onMutate",
+      "onSettled",
+      "QueryCache",
+      "MutationCache",
+      "QueriesObserver",
+      "skipToken",
+      "keepPreviousData",
+      "throwOnError",
+      "experimental_prefetchInRender",
+      "\"paused\"",
+      "\"error\"",
+      "QueryCore.onlineManager.setOnline",
+      "query-core.mjs"
+    ],
+    "QML": [
+      "onDataChanged"
+    ],
+    "Node.js": [
+      "unhandledRejection"
+    ],
+    "PySide": [
+      "PySide6"
+    ]
+  },
+  "examples": {
+    "header": "import QtQuick 2.15\nimport \"tanstack-query\"",
+    "folders": {
+      "tanstack-query": "tanstack-query",
+      ".": "example"
+    }
+  }
 }

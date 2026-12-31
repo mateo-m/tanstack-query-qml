@@ -38,9 +38,13 @@ Put the address of your own server there. [Getting started](https://github.com/m
 
 ## Documentation
 
+<!-- code: none -->
+
 The [wiki](https://github.com/mateo-m/tanstack-query-qml/wiki) has what is special to QML: [getting started](https://github.com/mateo-m/tanstack-query-qml/wiki/Getting-started), [the components](https://github.com/mateo-m/tanstack-query-qml/wiki/Components), [the differences](https://github.com/mateo-m/tanstack-query-qml/wiki/Differences), and [development](https://github.com/mateo-m/tanstack-query-qml/wiki/Development). For everything else, read the [documentation of TanStack Query](https://tanstack.com/query/latest/docs/framework/react/overview).
 
 ## Credits
+
+<!-- code: none -->
 
 All the credit for the library goes to [Tanner Linsley](https://github.com/tannerlinsley), [Dominik Dorfmeister](https://github.com/TkDodo) and the other contributors of [TanStack Query](https://github.com/TanStack/query). If this port is useful to you, star the original. TanStack did not make this port and does not endorse it.
 
