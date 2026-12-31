@@ -1,45 +1,56 @@
 {
   "dehydration and rehydration > should rehydrate synchronous thenable immediately": {
+    "suite": "hydration",
     "failure": "TypeError: Type error",
     "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
   },
   "dehydration and rehydration > should set status to success when rehydrating an existing pending query with a synchronously resolved promise": {
+    "suite": "hydration",
     "failure": "TypeError: Type error",
     "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
   },
   "dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into a new query": {
+    "suite": "hydration",
     "failure": "TypeError: Type error",
     "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
   },
   "dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into an existing query": {
+    "suite": "hydration",
     "failure": "TypeError: Type error",
     "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
   },
   "dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into a new cache entry": {
+    "suite": "hydration",
     "failure": "TypeError: Type error",
     "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
   },
   "dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into an existing cache entry": {
+    "suite": "hydration",
     "failure": "TypeError: Type error",
     "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
   },
   "mutationObserver > erroneous mutation callback > onSuccess and onSettled is transferred to different execution context where it is reported": {
+    "suite": "mutationObserver",
     "failure": "Error: toHaveBeenCalledTimes: got [], expected [2]",
     "reason": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches."
   },
   "mutationObserver > erroneous mutation callback > onError and onSettled is transferred to different execution context where it is reported": {
+    "suite": "mutationObserver",
     "failure": "Error: toHaveBeenCalledTimes: got [], expected [2]",
     "reason": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches."
   },
   "mutations > erroneous mutation callback > error by global onSettled triggers onError callback, calling global onSettled callback twice": {
+    "suite": "mutations",
     "failure": "Error: toHaveBeenCalledTimes: got [], expected [1]",
     "reason": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches."
   },
   "mutations > erroneous mutation callback > error by mutations onSettled triggers onError callback, calling both onSettled callbacks twice": {
+    "suite": "mutations",
     "failure": "Error: toHaveBeenCalledTimes: got [], expected [1]",
     "reason": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches."
   },
   "mutations > erroneous mutation callback > errors by onError and consecutive onSettled callbacks are transferred to different execution context where it are reported": {
+    "suite": "mutations",
     "failure": "Error: toHaveBeenCalledTimes: got [], expected [4]",
     "reason": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches."
   }

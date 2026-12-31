@@ -43,6 +43,59 @@ Item {
     }
 
     Component {
+        id: savers
+
+        Mutation {
+            property var input
+            property bool isReady: false
+
+            client: input.client
+            options: input.options
+            onClientChanged: if (isReady) mutate("Emma")
+        }
+    }
+
+    Component {
+        id: named
+
+        Query {
+            property int start: 1
+            property int calls: 2
+            property int apply: 3
+            property int show: 4
+            property int subscription: 5
+            property int applied: 6
+        }
+    }
+
+    Component {
+        id: clocks
+
+        Query {
+            id: clock
+
+            property int time: 0
+            property int shown: 0
+            property bool isDone: false
+            property real start: Date.now()
+            // Each step of the event loop has a change, so there is never a quiet moment.
+            property Timer timer: Timer {
+                interval: 0
+                running: true
+                onTriggered: {
+                    clock.isDone = Date.now() - clock.start > 400;
+                    if (clock.isDone) return;
+                    clock.time++;
+                    restart();
+                }
+            }
+
+            onDataChanged: if (!isDone) shown++
+            options: ({ queryKey: ["time", time], initialData: time, enabled: false })
+        }
+    }
+
+    Component {
         id: sessions
 
         Item {
@@ -105,6 +158,14 @@ Item {
             QueryCore.onlineManager.setOnline(true);
             root.calls = 0;
             TanStackQuery.client = new QueryCore.QueryClient();
+        }
+
+        function createNamedClient(name) {
+            const client = new QueryCore.QueryClient();
+
+            client.name = name;
+
+            return client;
         }
 
         function ask(options) { return createTemporaryObject(queries, root, { options: options }); }
@@ -576,6 +637,89 @@ Item {
             query.options = name("next");
             tryCompare(query, "data", "last");
             compare(seen, ["last"]);
+        }
+
+        function test_functions_wait_until_the_app_is_done() {
+            const saved = [];
+            const name = key => ({ mutationKey: [key], mutationFn: (value, context) => { saved.push(context.client.name + " " + key + " " + value); return value; } });
+            const mutation = createTemporaryObject(savers, root, { input: { client: createNamedClient("old"), options: name("old") } });
+
+            mutation.isReady = true;
+            mutation.input = { client: createNamedClient("new"), options: name("new") };
+            tryCompare(mutation, "data", "Emma");
+            compare(saved, ["new new Emma"]);
+        }
+
+        function test_functions_in_the_middle_of_a_change_keep_their_order() {
+            const saved = [];
+            const next = new QueryCore.QueryClient();
+            const mutation = createTemporaryObject(mutations, root, { options: { mutationFn: value => { saved.push(value); return value; } } });
+
+            mutation.mutate("old");
+            tryCompare(mutation, "data", "old");
+            const stop = next.getMutationCache().subscribe(event => {
+                if (event.type !== "observerOptionsUpdated") return;
+                stop();
+                mutation.mutate("first");
+            });
+
+            mutation.isIdleChanged.connect(() => { if (mutation.isIdle) mutation.mutate("second"); });
+            mutation.client = next;
+            tryCompare(saved, "length", 3);
+            compare(saved, ["old", "first", "second"]);
+            tryCompare(mutation, "data", "second");
+        }
+
+        function test_works_again_after_an_error_in_the_middle_of_a_change() {
+            const next = createNamedClient("new");
+            const seen = [];
+            const query = ask({ queryKey: ["a"], queryFn: context => new Promise(() => {
+                context.signal.addEventListener("abort", () => { throw new Error("stopped"); });
+            }) });
+            const options = { queryKey: ["b"], enabled: false, queryFn: context => { seen.push(context.client.name); return "b"; } };
+            let message = "";
+
+            query.client = next;
+            query.options = options;
+            query.refetch().catch(error => { message = error.message; });
+            tryVerify(() => message === "stopped");
+            query.refetch();
+            tryCompare(query, "data", "b");
+            compare(seen, ["new"]);
+        }
+
+        function test_an_error_while_the_subscription_opens_leaves_nothing_behind() {
+            const next = new QueryCore.QueryClient();
+            const query = queries.createObject(root, { options: { queryKey: ["a"], enabled: false } });
+            const stop = next.getQueryCache().subscribe(event => {
+                if (event.type !== "observerAdded") return;
+                stop();
+                throw new Error("stopped");
+            });
+            let message = "";
+
+            query.client = next;
+            query.refetch().catch(error => { message = error.message; });
+            tryVerify(() => message === "stopped");
+            query.destroy();
+            tryVerify(() => countObservers([next]).join() === "0");
+        }
+
+        function test_own_properties_of_the_app_keep_their_names() {
+            const query = createTemporaryObject(named, root, { options: { queryKey: ["books"], queryFn: root.read } });
+
+            tryCompare(query, "isSuccess", true);
+            query.options = { queryKey: ["films"], queryFn: root.read };
+            tryVerify(() => query.data && query.data.name === "films");
+            compare(query.start + query.calls + query.apply, 6);
+        }
+
+        function test_a_key_that_changes_all_the_time_shows_results_on_the_way() {
+            const query = createTemporaryObject(clocks, root);
+
+            tryCompare(query, "isDone", true);
+            verify(query.shown > 5, "results on the way: " + query.shown);
+            tryCompare(query, "data", query.time);
         }
 
         function test_functions_use_the_newest_options() {

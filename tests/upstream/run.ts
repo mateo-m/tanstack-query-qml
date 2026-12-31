@@ -73,7 +73,7 @@ const runs = [
   ...(QT6_PYTHON ? [{ name: "Qt 6", command: [QT6_PYTHON, join(root, "tools/qmltestrunner6.py")] }] : []),
 ];
 
-const known = new Map(Object.entries(differences as Record<string, { reason: string; failure: string }>));
+const known = new Map(Object.entries(differences as Record<string, { suite: string; reason: string; failure: string }>));
 
 async function check({ name, command }: (typeof runs)[number]) {
   const child = Bun.spawn([...command, "-input", folder], {
@@ -90,7 +90,9 @@ async function check({ name, command }: (typeof runs)[number]) {
 
   // A known test that fails for another reason, or that did not run, is a problem too.
   const wrong = results.filter(({ name, failure }) => failure !== (known.get(name)?.failure ?? null));
-  const missing = only ? [] : [...known.keys()].filter((name) => !results.some((result) => result.name === name));
+  const missing = [...known]
+    .filter(([name, { suite }]) => counts.some((file) => file.suite === suite) && !results.some((result) => result.name === name))
+    .map(([name]) => name);
   const lost = counts
     .map(({ file, suite, count }) => ({ file, count, seen: results.filter((result) => result.suite === suite).length }))
     .filter(({ count, seen }) => count !== seen);

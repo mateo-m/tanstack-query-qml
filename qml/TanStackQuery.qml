@@ -21,28 +21,45 @@ QtObject {
         QtObject {
             property QtObject owner
             property var release: null
+            // The time of the first change that waits.
+            property real since: 0
 
             // A change can come right before the app removes the owner, and nobody needs its request then. Qt removes the owner in the next step of the event loop, so this waits for the step after it.
             property Timer later: Timer {
                 interval: 0
-                onTriggered: if (owner) owner.apply()
+                onTriggered: {
+                    since = 0;
+                    if (owner) owner.apply();
+                }
             }
 
             function applyLater() {
-                // A second change starts the whole wait again.
+                if (since === 0) since = Date.now();
+                // A second change starts the whole wait again. An app that changes all the time still gets a result in each frame.
+                else if (Date.now() - since > 16) return;
                 later.stop();
                 Qt.callLater(later.restart);
             }
 
             function open(client, observer, listener) {
                 if (release) return;
-                client.mount();
-                var unsubscribe = observer.subscribe(listener);
+                var unsubscribe = null;
 
                 release = function () {
-                    unsubscribe();
-                    client.unmount();
+                    try {
+                        // Without this function, an error in code of the app stopped `subscribe` in the middle.
+                        if (unsubscribe) unsubscribe();
+                        else if (observer.destroy) observer.destroy();
+                    } finally {
+                        client.unmount();
+                    }
                 };
+                client.mount();
+                try {
+                    unsubscribe = observer.subscribe(listener);
+                } finally {
+                    if (!unsubscribe) close();
+                }
                 // The app can remove the owner while the library subscribes.
                 if (!owner) close();
             }
