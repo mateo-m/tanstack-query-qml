@@ -42,6 +42,19 @@ Item {
         }
     }
 
+    Component {
+        id: sessions
+
+        Item {
+            id: item
+
+            property var session
+            property var read
+
+            Query { client: item.session.client; options: ({ queryKey: [item.session.key], queryFn: item.read }) }
+        }
+    }
+
     Component { id: owners; Item { Query { options: ({ queryKey: ["inside"], queryFn: root.read }) } } }
 
     Component {
@@ -309,7 +322,7 @@ Item {
             }) } });
 
             query.client = clients[1];
-            compare(countObservers(clients), [0, 0, 1]);
+            tryVerify(() => countObservers(clients).join() === "0,0,1");
             clients[2].setQueryData(["a"], { name: "c" });
             tryCompare(query, "shown", "c");
             query.destroy();
@@ -325,9 +338,10 @@ Item {
             const stop = clients[1].getQueryCache().subscribe(event => { if (event.type === "added") query.client = clients[0]; });
 
             query.client = clients[1];
+            tryVerify(() => query.client === clients[0]);
             stop();
             query.options = { queryKey: ["b"], enabled: false };
-            compare(query.shown, "right");
+            tryCompare(query, "shown", "right");
             compare(countObservers(clients), [1, 0]);
         }
 
@@ -339,8 +353,8 @@ Item {
             const stop = client.getQueryCache().subscribe(event => { if (event.query.queryHash === "[\"a\"]") query.options = { queryKey: ["b"], enabled: false }; });
 
             query.client = client;
+            tryCompare(query, "shown", "b");
             stop();
-            compare(query.shown, "b");
             compare(countObservers([client, TanStackQuery.client]), [1, 0]);
         }
 
@@ -362,14 +376,117 @@ Item {
             compare(1 / query.observer.getCurrentResult().data, -Infinity);
         }
 
+        // Lists the observers of each key, such as `a:0 b:1`.
+        function readObservers(client) {
+            return client.getQueryCache().getAll().map(query => query.queryKey[0] + ":" + query.getObserversCount()).join(" ");
+        }
+
+        function test_client_and_options_change_together() {
+            const seen = [];
+            const read = context => {
+                seen.push(context.client.name + "/" + context.queryKey[0]);
+
+                return "books";
+            };
+            const one = new QueryCore.QueryClient();
+            const other = new QueryCore.QueryClient();
+
+            one.name = "one";
+            other.name = "other";
+            const item = createTemporaryObject(sessions, root, { read: read, session: { client: one, key: "a" } });
+
+            tryVerify(() => one.getQueryData(["a"]) === "books");
+            item.session = { client: other, key: "b" };
+            tryVerify(() => other.getQueryData(["b"]) === "books");
+            wait(20);
+            compare(seen, ["one/a", "other/b"]);
+            compare(readObservers(one), "a:0");
+        }
+
+        function test_last_change_wins_while_the_cache_gets_a_query() {
+            const query = ask({ queryKey: ["a"], enabled: false });
+            const client = TanStackQuery.client;
+            const stop = client.getQueryCache().subscribe(event => {
+                if (event.type === "added" && event.query.queryKey[0] === "b") query.options = { queryKey: ["c"], enabled: false };
+            });
+
+            client.setQueryData(["c"], { name: "c" });
+            query.options = { queryKey: ["b"], enabled: false };
+            tryCompare(query, "shown", "c");
+            stop();
+            client.setQueryData(["b"], { name: "b" });
+            wait(20);
+            compare(query.shown, "c");
+            compare(readObservers(client), "a:0 c:1 b:0");
+        }
+
+        function test_change_while_a_request_is_cancelled_data() {
+            return [
+                { tag: "new key", change: { queryKey: ["c"], enabled: false }, observers: "a:0 b:0 c:1" },
+                { tag: "no subscription", change: { queryKey: ["b"], enabled: false, subscribed: false }, observers: "a:0 b:0" }
+            ];
+        }
+
+        function test_change_while_a_request_is_cancelled(row) {
+            const client = TanStackQuery.client;
+            const query = ask({ queryKey: ["a"], queryFn: context => new Promise(() => {
+                context.signal.addEventListener("abort", () => query.options = row.change);
+            }) });
+
+            query.options = { queryKey: ["b"], enabled: false };
+            tryVerify(() => query.options === row.change);
+            tryVerify(() => readObservers(client) === row.observers);
+            query.destroy();
+            tryVerify(() => !readObservers(client).includes("1"));
+        }
+
+        function test_change_while_the_subscription_opens_data() {
+            return [
+                { tag: "leaves for a new key", changes: [{ queryKey: ["b"], subscribed: false }], observers: "a:0 b:0" },
+                { tag: "leaves and comes back", changes: [{ queryKey: ["a"], subscribed: false }, { queryKey: ["a"], enabled: false }], observers: "a:1" }
+            ];
+        }
+
+        function test_change_while_the_subscription_opens(row) {
+            const asked = [];
+            const read = context => {
+                asked.push(context.queryKey[0]);
+
+                return new Promise(() => {});
+            };
+            const query = ask({ queryKey: ["a"], subscribed: false });
+            let isFirst = true;
+
+            query.isFetchingChanged.connect(() => {
+                if (!isFirst || !query.isFetching) return;
+                isFirst = false;
+                for (const change of row.changes) query.options = Object.assign({ queryFn: read }, change);
+            });
+            query.options = { queryKey: ["a"], queryFn: read };
+            tryVerify(() => !isFirst);
+            tryVerify(() => readObservers(TanStackQuery.client) === row.observers);
+            compare(asked, ["a"]);
+        }
+
+        function test_functions_use_the_newest_options() {
+            const asked = [];
+            const read = context => asked.push(context.queryKey[0]);
+            const query = ask({ queryKey: ["a"], queryFn: read, enabled: false });
+
+            query.options = { queryKey: ["b"], queryFn: read, enabled: false };
+            query.refetch();
+            tryCompare(asked, "length", 1);
+            compare(asked, ["b"]);
+        }
+
         function test_new_client_in_a_handler() {
             const clients = [new QueryCore.QueryClient(), new QueryCore.QueryClient({ defaultOptions: { queries: { staleTime: 60000 } } })];
 
             clients[1].setQueryData(["a"], "b");
             const query = switchers.createObject(root, { client: clients[0], next: clients[1], options: { queryKey: ["a"], queryFn: () => new Promise(() => {}) } });
 
+            tryCompare(query, "data", "b");
             compare(countObservers(clients), [0, 1]);
-            compare(query.data, "b");
             checkResult(query);
             query.destroy();
             tryVerify(() => countObservers(clients).join() === "0,0");
@@ -384,7 +501,7 @@ Item {
             query.options = options;
             tryCompare(query, "shown", "books");
             query.options = Object.assign({ subscribed: false }, options);
-            compare(TanStackQuery.client.getQueryCache().find({ queryKey: ["books"] }).getObserversCount(), 0);
+            tryVerify(() => TanStackQuery.client.getQueryCache().find({ queryKey: ["books"] }).getObserversCount() === 0);
         }
 
         function test_own_client_online_again() {
@@ -439,9 +556,7 @@ Item {
             const old = TanStackQuery.client;
 
             TanStackQuery.client = new QueryCore.QueryClient();
-            compare(query.shown, "wait");
-            tryCompare(query, "isSuccess", true);
-            compare(query.data.call, 2);
+            tryVerify(() => query.isSuccess && query.data.call === 2);
             compare(old.getQueryCache().find({ queryKey: ["books"] }).getObserversCount(), 0);
         }
 

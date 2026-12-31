@@ -47,7 +47,7 @@ Item {
             tryCompare(page, "shownText", "Anne");
             loadAgain(root.emma);
             page.address = root.emma;
-            compare(page.shownText, "Emma");
+            tryCompare(page, "shownText", "Emma");
         }
 
         function test_a_list_loads_again_after_its_last_page_is_gone() {

@@ -20,33 +20,26 @@ QtObject {
     property Component subscription: Component {
         QtObject {
             property QtObject owner
-            property var current: null
+            property var release: null
 
             function open(client, observer, listener) {
-                if (current && current.observer === observer) return;
-                var last = current;
-                var own = { observer: observer, release: null };
-
-                current = own;
-                if (last && last.release) last.release();
-                // The end of the last subscription can cancel a request, and the app can then choose another client.
-                if (current !== own) return;
+                if (release) return;
                 client.mount();
                 var unsubscribe = observer.subscribe(listener);
 
-                own.release = function () {
+                release = function () {
                     unsubscribe();
                     client.unmount();
                 };
-                // The app can choose another client while the library subscribes.
-                if (current !== own) own.release();
+                // The app can remove the owner while the library subscribes.
+                if (!owner) close();
             }
 
             function close() {
-                var last = current;
+                var last = release;
 
-                current = null;
-                if (last && last.release) last.release();
+                release = null;
+                if (last) last();
             }
 
             onOwnerChanged: {

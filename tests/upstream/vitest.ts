@@ -65,9 +65,9 @@ async function runTest({ suites, run }: Test) {
   try {
     for (const { before } of suites) for (const step of before) await step();
     await run({ onTestFinished: (step) => void last.push(step) });
-    const [failure] = await takeFailures();
+    const failures = await takeFailures();
 
-    if (failure !== undefined) throw failure;
+    if (failures.length > 0) throw failures[0];
   } finally {
     for (const { after } of [...suites].reverse()) for (const step of [...after].reverse()) await step();
     for (const step of last) await step();

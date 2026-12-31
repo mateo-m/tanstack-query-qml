@@ -9,28 +9,31 @@ QtObject {
     property var observer: null
     property var createObserver
     property var subscription: null
+    property var applied: ({})
+    property bool isApplying: false
 
-    // The app can call `mutate` before `Component.onCompleted` of this object.
+    // The functions of the components call this first, because the app can call them before `Component.onCompleted` or right after a change.
     function start() {
-        if (subscription) return;
-        subscription = TanStackQuery.createSubscription(root);
-        observe();
+        if (!subscription) subscription = TanStackQuery.createSubscription(root);
+        apply();
     }
 
-    function observe() {
-        var asked = { client: client, options: options };
-        var created = createObserver(asked.client, asked.options);
+    // QML changes `client` and `options` one after the other, and the library can call the app in the middle of a change. So the changes wait, and this function then uses all of them at once.
+    function apply() {
+        if (isApplying || (applied.client === client && applied.options === options)) return;
+        var last = applied;
 
-        // The cache tells the app about a new query, and the app can then change these properties.
-        if (client !== asked.client) return;
-        if (options !== asked.options) return observe();
-        observer = created;
-        listen();
-    }
-
-    function listen() {
-        if (options.subscribed === false) subscription.close();
-        else subscription.open(client, observer, show);
+        isApplying = true;
+        applied = { client: client, options: options };
+        try {
+            // With a subscription, new options can start a request.
+            if (last.client !== applied.client || applied.options.subscribed === false) subscription.close();
+            if (last.client !== applied.client) observer = createObserver(applied.client, applied.options);
+            else observer.setOptions(applied.options);
+            if (applied.options.subscribed !== false) subscription.open(applied.client, observer, show);
+        } finally {
+            isApplying = false;
+        }
         show();
     }
 
@@ -56,14 +59,8 @@ QtObject {
         }
     }
 
-    onClientChanged: if (subscription) observe()
-    onOptionsChanged: {
-        if (!observer) return;
-        // With a subscription, new options can start a request.
-        if (options.subscribed === false) subscription.close();
-        observer.setOptions(options);
-        listen();
-    }
+    onClientChanged: if (subscription) Qt.callLater(apply)
+    onOptionsChanged: if (subscription) Qt.callLater(apply)
 
     Component.onCompleted: start()
 }

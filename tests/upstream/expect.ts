@@ -173,8 +173,14 @@ function keepFailure(check: Promise<void>) {
 }
 
 /** Waits for the checks of `resolves` and `rejects` since the last call, and gives their failures. */
-export const takeFailures = async () =>
-  (await Promise.all(open.splice(0))).flatMap((failure) => (failure ? [failure.error] : []));
+export async function takeFailures() {
+  const failures: unknown[] = [];
+
+  // A check that ends can start another one.
+  while (open.length > 0) for (const failure of await Promise.all(open.splice(0))) if (failure) failures.push(failure.error);
+
+  return failures;
+}
 
 export const expect = Object.assign(
   (value: unknown): Expectation => ({
