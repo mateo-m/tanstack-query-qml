@@ -8,22 +8,24 @@ QtObject {
     property var client: TanStackQuery.client
     property var observer: null
     property var createObserver
-    property var unsubscribe: null
-    property bool isComplete: false
+    property var subscription: null
 
+    // The app can call `mutate` before `Component.onCompleted` of this object.
     function start() {
-        // This variable keeps the object alive while it listens. Without it, Qt 5.15 can run the code below for `onDestruction` in the middle of a garbage collection, and the app stops.
-        var self = root;
-
-        stop();
-        observer = createObserver(client, options);
-        unsubscribe = observer.subscribe(function (result) { self.show(result); });
-        show(observer.getCurrentResult());
+        if (subscription) return;
+        subscription = TanStackQuery.createSubscription(root);
+        observe();
     }
 
-    function stop() {
-        if (unsubscribe) unsubscribe();
-        unsubscribe = null;
+    function observe() {
+        observer = createObserver(client, options);
+        listen();
+    }
+
+    function listen() {
+        if (options.subscribed === false) subscription.close();
+        else subscription.open(client, observer, show);
+        show();
     }
 
     // Each property changes alone. This sequence keeps a binding such as `isSuccess ? data.name : ""` correct after each change.
@@ -33,23 +35,26 @@ QtObject {
         return value === null || value === undefined ? 3 : 0;
     }
 
-    function show(result) {
-        Object.keys(result)
-            .filter(function (name) { return name !== "mutate" && root[name] !== result[name]; })
-            .sort(function (one, other) { return rank(one, result[one]) - rank(other, result[other]); })
-            .forEach(function (name) { root[name] = result[name]; });
+    function show() {
+        var result = observer.getCurrentResult();
+
+        var names = Object.keys(result)
+            .filter(function (name) { return name !== "mutate" && !Object.is(root[name], result[name]); })
+            .sort(function (one, other) { return rank(one, result[one]) - rank(other, result[other]); });
+
+        for (var index = 0; index < names.length; index++) {
+            root[names[index]] = result[names[index]];
+            // A handler of the app can change the result.
+            if (observer.getCurrentResult() !== result) return show();
+        }
     }
 
-    onClientChanged: if (isComplete) start()
+    onClientChanged: if (subscription) observe()
     onOptionsChanged: {
-        if (!isComplete) return;
+        if (!subscription) return;
         observer.setOptions(options);
-        show(observer.getCurrentResult());
+        listen();
     }
 
-    Component.onCompleted: {
-        isComplete = true;
-        start();
-    }
-    Component.onDestruction: stop()
+    Component.onCompleted: start()
 }

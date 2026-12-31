@@ -70,7 +70,10 @@
     "TanStackQuery.application",
     "TanStackQuery.timer",
     "TanStackQuery.stopTimer",
-    "TanStackQuery.mount"
+    "TanStackQuery.mount",
+    "TanStackQuery.subscription",
+    "TanStackQuery.createSubscription",
+    "TanStackQuery.readVisibility"
   ],
   "inherited": [
     "Query.options",
@@ -98,6 +101,7 @@
     "throwOnError",
     "signal",
     "abort",
-    "main"
+    "main",
+    "experimental_prefetchInRender"
   ]
 }

@@ -1,4 +1,5 @@
 import { advanceTimersByTime, advanceTimersByTimeAsync, useFakeTimers, useRealTimers } from "./browser.ts";
+import { takeFailures } from "./expect.ts";
 import { fn, restoreAllMocks, spyOn } from "./mocks.ts";
 
 export { expect } from "./expect.ts";
@@ -58,6 +59,7 @@ export const afterEach = (run: Step) => void getSuite().after.push(run);
 async function runTest({ suites, run }: Test) {
   const last: Step[] = [];
 
+  takeFailures();
   restoreAllMocks();
 
   try {
@@ -67,6 +69,10 @@ async function runTest({ suites, run }: Test) {
     for (const { after } of [...suites].reverse()) for (const step of [...after].reverse()) await step();
     for (const step of last) await step();
   }
+
+  const [failure] = takeFailures();
+
+  if (failure !== undefined) throw failure;
 }
 
 export type Result = { readonly name: string; readonly failure: string | null };

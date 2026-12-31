@@ -13,8 +13,44 @@ QtObject {
     property Connections application: Connections {
         target: Qt.application
 
-        function onStateChanged() {
-            QueryCore.focusManager.setFocused(Qt.application.state === Qt.ApplicationActive || Qt.application.state === Qt.ApplicationInactive);
+        function onStateChanged() { root.readVisibility(); }
+    }
+
+    // Listens to an observer for `owner`. When Qt destroys `owner`, it sets the property to null. With `Component.onDestruction` of `owner`, this code would run in the middle of a garbage collection when nobody holds `owner`, and Qt 5.15 can stop the app there.
+    property Component subscription: Component {
+        QtObject {
+            property QtObject owner
+            property var current: null
+
+            function open(client, observer, listener) {
+                if (current && current.observer === observer) return;
+                close();
+                var own = { observer: observer, release: null };
+
+                current = own;
+                client.mount();
+                var unsubscribe = observer.subscribe(listener);
+
+                own.release = function () {
+                    unsubscribe();
+                    client.unmount();
+                };
+                // The app can choose another client while the library subscribes.
+                if (current !== own) own.release();
+            }
+
+            function close() {
+                var last = current;
+
+                current = null;
+                if (last && last.release) last.release();
+            }
+
+            onOwnerChanged: {
+                if (owner) return;
+                close();
+                destroy();
+            }
         }
     }
 
@@ -28,6 +64,13 @@ QtObject {
                 QueryCore.fireHostTimer(handle);
             }
         }
+    }
+
+    // Qt 6.12 stops the app when a file gives a singleton to `createObject` by the name of its type.
+    function createSubscription(owner) { return root.subscription.createObject(root, { owner: owner }); }
+
+    function readVisibility() {
+        QueryCore.focusManager.setFocused(Qt.application.state === Qt.ApplicationActive || Qt.application.state === Qt.ApplicationInactive);
     }
 
     function stopTimer(handle) {
@@ -53,6 +96,7 @@ QtObject {
             },
             stop: root.stopTimer
         });
+        readVisibility();
         if (!root.client) root.client = new QueryCore.QueryClient();
     }
 }

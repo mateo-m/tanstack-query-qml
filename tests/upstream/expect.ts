@@ -14,8 +14,11 @@ const isObject = (value: unknown): value is Record<PropertyKey, unknown> => type
 
 const readTag = (value: unknown) => Object.prototype.toString.call(value);
 
-const readKeys = (value: object, mode: Mode) =>
-  Object.keys(value).filter((key) => mode === "strict" || (value as Record<string, unknown>)[key] !== undefined);
+const readKeys = (value: Record<PropertyKey, unknown>, mode: Mode): PropertyKey[] =>
+  [
+    ...Object.keys(value),
+    ...Object.getOwnPropertySymbols(value).filter((key) => Object.prototype.propertyIsEnumerable.call(value, key)),
+  ].filter((key) => mode === "strict" || value[key] !== undefined);
 
 /** `subset` is the comparison of `toMatchObject`: an object can have more keys than the expected one. */
 function isEqual(value: unknown, expected: unknown, mode: Mode, open: [unknown, unknown][] = []): boolean {
@@ -29,17 +32,23 @@ function isEqual(value: unknown, expected: unknown, mode: Mode, open: [unknown, 
   const compare = (one: unknown, other: unknown) => isEqual(one, other, mode, [...open, [value, expected]]);
 
   if (value instanceof Date && expected instanceof Date) return Object.is(value.getTime(), expected.getTime());
-  if (value instanceof Error && expected instanceof Error) return value.name === expected.name && value.message === expected.message;
+
+  if (value instanceof Error && expected instanceof Error) {
+    if (value.name !== expected.name || value.message !== expected.message || !compare(value.cause, expected.cause)) return false;
+  }
+
   if (mode === "strict" && Object.getPrototypeOf(value) !== Object.getPrototypeOf(expected)) return false;
   if (value instanceof Set && expected instanceof Set) return compare([...value], [...expected]);
   if (value instanceof Map && expected instanceof Map) return compare([...value], [...expected]);
 
   if (Array.isArray(value) && Array.isArray(expected)) {
-    return value.length === expected.length && expected.every((item, index) => compare(value[index], item));
+    return value.length === expected.length && Array.from(expected).every(
+      (item, index) => compare(value[index], item) && (mode !== "strict" || index in value === index in expected),
+    );
   }
 
   if (mode === "subset") {
-    return Object.keys(expected).every((key) => key in value && compare(value[key], expected[key]));
+    return readKeys(expected, "strict").every((key) => key in value && compare(value[key], expected[key]));
   }
 
   const keys = readKeys(expected, mode);
@@ -145,20 +154,35 @@ function runValue(name: CheckName | "toThrow", value: unknown, expected: unknown
   if (isWanted) throw new Error("toThrow: the function did not throw");
 }
 
+const failures: unknown[] = [];
+
+/** A test can forget to wait for a check. Vitest reports its failure also then. */
+function keepFailure(check: Promise<void>) {
+  check.catch((error: unknown) => failures.push(error));
+
+  return check;
+}
+
+/** The failures of `resolves` and `rejects` since the last call. */
+export const takeFailures = () => failures.splice(0);
+
 export const expect = Object.assign(
   (value: unknown): Expectation => ({
     ...createChecks((name, expected) => runValue(name, value, expected, true)),
     not: createChecks((name, expected) => runValue(name, value, expected, false)),
-    resolves: createChecks(async (name, expected) => runCheck(name, await (value as Promise<unknown>), expected, true)),
-    rejects: createChecks(async (name, expected) => {
-      const failure = await (value as Promise<unknown>).then(
-        (answer) => ({ answer }),
-        (error: unknown) => ({ error }),
-      );
-
-      if ("answer" in failure) throw new Error(`rejects: the promise gave ${show(failure.answer)}`);
-      runCheck(name, failure.error, expected, true);
-    }),
+    resolves: createChecks((name, expected) =>
+      keepFailure((value as Promise<unknown>).then((answer) => runCheck(name, answer, expected, true))),
+    ),
+    rejects: createChecks((name, expected) =>
+      keepFailure(
+        (value as Promise<unknown>).then(
+          (answer) => {
+            throw new Error(`rejects: the promise gave ${show(answer)}`);
+          },
+          (error: unknown) => runCheck(name, error, expected, true),
+        ),
+      ),
+    ),
   }),
   {
     any: (type: { readonly name?: string } & (new () => object)) =>

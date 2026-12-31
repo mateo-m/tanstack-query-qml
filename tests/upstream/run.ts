@@ -64,7 +64,7 @@ const runs = [
   ...(QT6_PYTHON ? [{ name: "Qt 6", command: [QT6_PYTHON, join(root, "tools/qmltestrunner6.py")] }] : []),
 ];
 
-const known = new Map(Object.entries(differences as Record<string, string>));
+const known = new Map(Object.entries(differences as Record<string, { reason: string; failure: string }>));
 
 async function check({ name, command }: (typeof runs)[number]) {
   const child = Bun.spawn([...command, "-input", folder], {
@@ -79,15 +79,17 @@ async function check({ name, command }: (typeof runs)[number]) {
     ([, text]) => JSON.parse(text as string) as { name: string; failure: string | null },
   );
 
-  const wrong = results.filter((result) => (result.failure === null) === known.has(result.name));
+  // A known test that fails for another reason, or that did not run, is a problem too.
+  const wrong = results.filter(({ name, failure }) => failure !== (known.get(name)?.failure ?? null));
+  const missing = only ? [] : [...known.keys()].filter((name) => !results.some((result) => result.name === name));
+  const passed = results.filter(({ failure }) => failure === null).length;
 
-  console.log(
-    `${name}: ${results.filter(({ failure }) => failure === null).length} of ${results.length} tests of TanStack Query ${version} pass, ${known.size} cannot`,
-  );
+  console.log(`${name}: ${passed} of ${results.length} tests of TanStack Query ${version} pass`);
   for (const result of wrong) console.log(`- ${result.name}\n    ${result.failure ?? "passes now, so remove it from differences.json"}`);
+  for (const test of missing) console.log(`- ${test}\n    did not run`);
   if (code !== 0) console.log(output.replace(/^.*RESULT .*$\n/gm, "").slice(-6000));
 
-  return code === 0 && results.length > 0 && wrong.length === 0;
+  return code === 0 && results.length > 0 && wrong.length === 0 && missing.length === 0;
 }
 
 const isGood = (await Promise.all(runs.map(check))).every(Boolean);

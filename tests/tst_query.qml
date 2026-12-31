@@ -32,6 +32,30 @@ Item {
 
     Component { id: loaders; Loader {} }
 
+    Component {
+        id: switchers
+
+        Query {
+            property var next
+
+            onIsFetchingChanged: client = next
+        }
+    }
+
+    Component { id: owners; Item { Query { options: ({ queryKey: ["inside"], queryFn: root.read }) } } }
+
+    Component {
+        id: starters
+
+        Item {
+            property alias mutation: mutation
+
+            Component.onCompleted: mutation.mutate("Emma")
+
+            Mutation { id: mutation; options: ({ mutationFn: name => Promise.resolve(name) }) }
+        }
+    }
+
     TestCase {
         name: "Query"
 
@@ -184,6 +208,116 @@ Item {
             compare(countObservers(), 1);
             changes.target.destroy();
             tryVerify(() => countObservers() === 0);
+        }
+
+        function test_an_object_without_a_parent_after_its_client() {
+            const client = new QueryCore.QueryClient();
+
+            queries.createObject(null, { client: client, options: { queryKey: ["alone"], enabled: false } });
+            client.clear();
+            gc();
+            wait(5);
+            gc();
+        }
+
+        // Qt destroys the item here in a garbage collection, where no code of the app can run.
+        function test_a_parent_that_nobody_holds() {
+            const cache = TanStackQuery.client.getQueryCache();
+
+            owners.createObject(null);
+            compare(cache.find({ queryKey: ["inside"] }).getObserversCount(), 1);
+            tryVerify(() => { gc(); return cache.find({ queryKey: ["inside"] }).getObserversCount() === 0; });
+        }
+
+        function checkResult(object) {
+            const result = object.observer.getCurrentResult();
+
+            for (const name in result) if (typeof result[name] !== "function") verify(Object.is(object[name], result[name]), name);
+        }
+
+        function test_new_options_in_a_handler() {
+            const query = ask({ queryKey: ["a"], enabled: false });
+
+            query.dataChanged.connect(() => { if (query.data === 3) query.options = { queryKey: ["b"], enabled: false }; });
+            TanStackQuery.client.setQueryData(["a"], 3);
+            tryCompare(query, "status", "pending");
+            checkResult(query);
+        }
+
+        function test_reset_in_a_handler() {
+            const mutation = createTemporaryObject(mutations, root, { options: { mutationFn: () => Promise.resolve(3) } });
+
+            mutation.dataChanged.connect(() => { if (mutation.data === 3) mutation.reset(); });
+            mutation.mutate();
+            tryCompare(mutation, "isPending", true);
+            tryCompare(mutation, "isIdle", true);
+            checkResult(mutation);
+        }
+
+        function test_mutate_while_the_app_starts() {
+            const item = createTemporaryObject(starters, root);
+
+            tryCompare(item.mutation, "data", "Emma");
+        }
+
+        function test_new_client_in_a_handler() {
+            const clients = [new QueryCore.QueryClient(), new QueryCore.QueryClient({ defaultOptions: { queries: { staleTime: 60000 } } })];
+            const countObservers = () => clients.map(client => client.getQueryCache().getAll().reduce((sum, query) => sum + query.getObserversCount(), 0));
+
+            clients[1].setQueryData(["a"], "b");
+            const query = switchers.createObject(root, { client: clients[0], next: clients[1], options: { queryKey: ["a"], queryFn: () => new Promise(() => {}) } });
+
+            compare(countObservers(), [0, 1]);
+            compare(query.data, "b");
+            checkResult(query);
+            query.destroy();
+            tryVerify(() => countObservers().join() === "0,0");
+        }
+
+        function test_not_subscribed() {
+            const options = { queryKey: ["books"], queryFn: root.read };
+            const query = ask(Object.assign({ subscribed: false }, options));
+
+            wait(20);
+            compare(root.calls, 0);
+            query.options = options;
+            tryCompare(query, "shown", "books");
+            query.options = Object.assign({ subscribed: false }, options);
+            compare(TanStackQuery.client.getQueryCache().find({ queryKey: ["books"] }).getObserversCount(), 0);
+        }
+
+        function test_own_client_online_again() {
+            const client = new QueryCore.QueryClient();
+
+            QueryCore.onlineManager.setOnline(false);
+            const query = createTemporaryObject(queries, root, { client: client, options: { queryKey: ["books"], queryFn: root.read } });
+
+            tryCompare(query, "isPaused", true);
+            QueryCore.onlineManager.setOnline(true);
+            tryCompare(query, "shown", "books");
+        }
+
+        function test_not_a_number_is_equal_to_itself() {
+            const query = createTemporaryObject(switchers, root, { options: { queryKey: ["a"], initialData: NaN, enabled: false } });
+
+            changes.target = query;
+            changes.clear();
+            TanStackQuery.client.setQueryData(["a"], NaN);
+            tryVerify(() => query.dataUpdatedAt === query.observer.getCurrentResult().dataUpdatedAt);
+            compare(changes.count, 0);
+            changes.target = null;
+        }
+
+        // TanStack's own tests of this replace `then` with `=`, which this engine does not allow.
+        function test_hydrates_a_promise_with_its_result() {
+            const promise = Promise.resolve();
+
+            Object.defineProperty(promise, "then", { value: run => { if (run) run("ready"); return promise; } });
+            QueryCore.hydrate(TanStackQuery.client, { mutations: [], queries: [{
+                queryKey: ["a"], queryHash: "[\"a\"]", dehydratedAt: 1, promise: promise,
+                state: { status: "pending", fetchStatus: "fetching", dataUpdatedAt: 0, data: undefined, dataUpdateCount: 0, error: null, errorUpdateCount: 0, errorUpdatedAt: 0, fetchFailureCount: 0, fetchFailureReason: null, fetchMeta: null, isInvalidated: false }
+            }] });
+            compare(TanStackQuery.client.getQueryData(["a"]), "ready");
         }
 
         function test_provider_sets_the_client() {

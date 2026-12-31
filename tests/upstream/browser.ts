@@ -121,8 +121,10 @@ export function advanceTimersByTime(ms: number) {
   fakeNow = end;
 }
 
-/** Qt runs a timer of 0 ms between two promises, and one of 1 ms after all the promises that are ready. */
-const settlePromises = () => new Promise<void>((resolve) => void setTimeout(resolve, 1));
+/** Qt can run a timer between two promises. So this waits for promises, which run in their order, and not for a timer. No chain in TanStack Query is as long. */
+async function settlePromises() {
+  for (let step = 0; step < 100; step++) await Promise.resolve();
+}
 
 export async function advanceTimersByTimeAsync(ms: number) {
   await settlePromises();

@@ -34,7 +34,7 @@ Text {
 }
 ```
 
-[Getting started](https://github.com/mateo-m/tanstack-query-qml/wiki/Getting-started) has `request.js`.
+Put the address of your own server there. [Getting started](https://github.com/mateo-m/tanstack-query-qml/wiki/Getting-started) has `request.js`.
 
 ## Documentation
 

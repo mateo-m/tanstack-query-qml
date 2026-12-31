@@ -20,7 +20,11 @@ Observer {
     // As in the adapters of TanStack Query, only `mutateAsync` gives the error to its caller.
     function mutate(variables, options) { mutateAsync(variables, options).catch(QueryCore.noop); }
 
-    function mutateAsync(variables, options) { return observer.mutate(variables, options); }
+    function mutateAsync(variables, options) {
+        start();
+
+        return observer.mutate(variables, options);
+    }
 
     createObserver: function (client, options) { return new QueryCore.MutationObserver(client, options); }
 }

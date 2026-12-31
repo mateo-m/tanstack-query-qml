@@ -18,12 +18,13 @@
     "build": "bun tools/build.ts",
     "typecheck": "tsc",
     "test": "bun run build && bun tools/run-qml-tests.ts",
-    "test:upstream": "bun tests/upstream/run.ts",
+    "test:upstream": "bun test ./tests/upstream/expect.test.ts && bun tests/upstream/run.ts",
     "wiki": "bun run build && wiki-check"
   },
   "devDependencies": {
     "@tanstack/query-core": "5.101.4",
     "@types/bun": "1.3.5",
+    "@vitest/expect": "4.1.2",
     "esbuild": "0.28.2",
     "qml-modern-js": "file:vendor/qml-modern-js-0.1.0.tgz",
     "typescript": "5.9.3",

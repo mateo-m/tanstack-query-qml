@@ -1,13 +1,46 @@
 {
-  "dehydration and rehydration > should rehydrate synchronous thenable immediately": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine.",
-  "dehydration and rehydration > should set status to success when rehydrating an existing pending query with a synchronously resolved promise": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine.",
-  "dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into a new query": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine.",
-  "dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into an existing query": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine.",
-  "dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into a new cache entry": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine.",
-  "dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into an existing cache entry": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine.",
-  "mutationObserver > erroneous mutation callback > onSuccess and onSettled is transferred to different execution context where it is reported": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches.",
-  "mutationObserver > erroneous mutation callback > onError and onSettled is transferred to different execution context where it is reported": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches.",
-  "mutations > erroneous mutation callback > error by global onSettled triggers onError callback, calling global onSettled callback twice": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches.",
-  "mutations > erroneous mutation callback > error by mutations onSettled triggers onError callback, calling both onSettled callbacks twice": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches.",
-  "mutations > erroneous mutation callback > errors by onError and consecutive onSettled callbacks are transferred to different execution context where it are reported": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches."
+  "dehydration and rehydration > should rehydrate synchronous thenable immediately": {
+    "failure": "TypeError: Type error",
+    "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
+  },
+  "dehydration and rehydration > should set status to success when rehydrating an existing pending query with a synchronously resolved promise": {
+    "failure": "TypeError: Type error",
+    "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
+  },
+  "dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into a new query": {
+    "failure": "TypeError: Type error",
+    "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
+  },
+  "dehydration and rehydration > should not transition to a fetching/pending state when hydrating an already resolved promise into an existing query": {
+    "failure": "TypeError: Type error",
+    "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
+  },
+  "dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into a new cache entry": {
+    "failure": "TypeError: Type error",
+    "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
+  },
+  "dehydration and rehydration > should set dataUpdatedAt when hydrating a resolved streamed query into an existing cache entry": {
+    "failure": "TypeError: Type error",
+    "reason": "The test replaces `then` of one promise. The methods of a promise are read-only in this engine."
+  },
+  "mutationObserver > erroneous mutation callback > onSuccess and onSettled is transferred to different execution context where it is reported": {
+    "failure": "Error: toHaveBeenCalledTimes: got [], expected [2]",
+    "reason": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches."
+  },
+  "mutationObserver > erroneous mutation callback > onError and onSettled is transferred to different execution context where it is reported": {
+    "failure": "Error: toHaveBeenCalledTimes: got [], expected [2]",
+    "reason": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches."
+  },
+  "mutations > erroneous mutation callback > error by global onSettled triggers onError callback, calling global onSettled callback twice": {
+    "failure": "Error: toHaveBeenCalledTimes: got [], expected [1]",
+    "reason": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches."
+  },
+  "mutations > erroneous mutation callback > error by mutations onSettled triggers onError callback, calling both onSettled callbacks twice": {
+    "failure": "Error: toHaveBeenCalledTimes: got [], expected [1]",
+    "reason": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches."
+  },
+  "mutations > erroneous mutation callback > errors by onError and consecutive onSettled callbacks are transferred to different execution context where it are reported": {
+    "failure": "Error: toHaveBeenCalledTimes: got [], expected [4]",
+    "reason": "The test listens to `unhandledRejection` of Node. This engine does not report an error that no code catches."
+  }
 }
