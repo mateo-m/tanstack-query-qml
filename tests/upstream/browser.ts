@@ -23,6 +23,9 @@ export class Event {
   constructor(readonly type: string) {}
 }
 
+/** Vitest compares the errors in such an error. Neither version of Qt has this class, so no error in a test is one. */
+class AggregateError extends Error {}
+
 let fakeNow: number | undefined;
 let isInTick = false;
 let lastId = 0;
@@ -49,6 +52,7 @@ const removeTimer = (id: number | undefined) => {
 const realIntervals = new Map<number, ReturnType<typeof setTimeout>>();
 
 export const testWindow = Object.assign(new Page(), {
+  AggregateError,
   Event,
   now: readNow,
   queueMicrotask: (run: () => void) => void Promise.resolve().then(run),

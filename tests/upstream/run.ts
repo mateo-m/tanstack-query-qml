@@ -43,12 +43,21 @@ const files = readdirSync(testFolder).filter((name) => /\.test\.tsx?$/.test(name
 
 const template = readFileSync(join(here, "Suite.qml.txt"), "utf8");
 
+const readSuiteName = (file: string) => file.split(".")[0] as string;
+
+/** How many tests each file has, from its text. So a test that does not run, and does not report that, is a problem too. */
+const counts = files.map((file) => ({
+  file,
+  suite: readSuiteName(file),
+  count: [...readFileSync(join(testFolder, file), "utf8").matchAll(/^\s*(it|test)\(/gm)].length,
+}));
+
 const waiting = [...files];
 
 /** Each test file gets its own copy of TanStack Query, as in Vitest. */
 async function buildNext() {
   for (let file = waiting.pop(); file !== undefined; file = waiting.pop()) {
-    const name = file.split(".")[0] as string;
+    const name = readSuiteName(file);
 
     await run(["bun", join(here, "build.ts"), core, join(testFolder, file), join(folder, `${name}.mjs`)]);
     writeFileSync(join(folder, `tst_${name}.qml`), template.replaceAll("SUITE", name));
@@ -76,20 +85,24 @@ async function check({ name, command }: (typeof runs)[number]) {
   const code = await child.exited;
 
   const results = [...output.matchAll(/RESULT (\{.*\})/g)].map(
-    ([, text]) => JSON.parse(text as string) as { name: string; failure: string | null },
+    ([, text]) => JSON.parse(text as string) as { suite: string; name: string; failure: string | null },
   );
 
   // A known test that fails for another reason, or that did not run, is a problem too.
   const wrong = results.filter(({ name, failure }) => failure !== (known.get(name)?.failure ?? null));
   const missing = only ? [] : [...known.keys()].filter((name) => !results.some((result) => result.name === name));
+  const lost = counts
+    .map(({ file, suite, count }) => ({ file, count, seen: results.filter((result) => result.suite === suite).length }))
+    .filter(({ count, seen }) => count !== seen);
   const passed = results.filter(({ failure }) => failure === null).length;
 
   console.log(`${name}: ${passed} of ${results.length} tests of TanStack Query ${version} pass`);
   for (const result of wrong) console.log(`- ${result.name}\n    ${result.failure ?? "passes now, so remove it from differences.json"}`);
   for (const test of missing) console.log(`- ${test}\n    did not run`);
+  for (const { file, count, seen } of lost) console.log(`- ${file}\n    ${seen} of its ${count} tests ran`);
   if (code !== 0) console.log(output.replace(/^.*RESULT .*$\n/gm, "").slice(-6000));
 
-  return code === 0 && results.length > 0 && wrong.length === 0 && missing.length === 0;
+  return code === 0 && results.length > 0 && wrong.length === 0 && missing.length === 0 && lost.length === 0;
 }
 
 const isGood = (await Promise.all(runs.map(check))).every(Boolean);

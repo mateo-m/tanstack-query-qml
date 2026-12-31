@@ -28,7 +28,11 @@ QtObject {
                 onTriggered: if (owner) owner.apply()
             }
 
-            function applyLater() { Qt.callLater(later.restart); }
+            function applyLater() {
+                // A second change starts the whole wait again.
+                later.stop();
+                Qt.callLater(later.restart);
+            }
 
             function open(client, observer, listener) {
                 if (release) return;

@@ -16,7 +16,7 @@ const define = Object.fromEntries([
   ["Date.now", "testWindow.now"],
   ["process", "testWindow.nodeProcess"],
   ["process.env.NODE_ENV", "testWindow.nodeEnv"],
-  ...["window", "document", "navigator", "console", "Event", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask"].map(
+  ...["window", "document", "navigator", "console", "AggregateError", "Event", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask"].map(
     (name) => [name, `testWindow.${name}`],
   ),
 ]) as Record<string, string>;
@@ -35,7 +35,10 @@ const plugin: Plugin = {
         ? { path: join(core, "build/modern", `${path === ".." ? "index" : basename(path)}.js`) }
         : undefined,
     );
-    onLoad({ filter: /[\\/](query-core[\\/]build|query-core[\\/]src|query-test-utils)[\\/].*\.[jt]sx?$/ }, async ({ path }) => {
+    // `expect.ts` uses the comparison of Vitest, and not the messages that Vitest makes with these.
+    onResolve({ filter: /^(chai|tinyrainbow|@vitest\/spy|@vitest\/utils\/(diff|display|error))$/ }, ({ path }) => ({ path, namespace: "unused" }));
+    onLoad({ filter: /.*/, namespace: "unused" }, () => ({ contents: "module.exports = {};", loader: "js" }));
+    onLoad({ filter: /[\\/](query-core[\\/]build|query-core[\\/]src|query-test-utils|@vitest[\\/]expect[\\/]dist)[\\/].*\.[jt]sx?$/ }, async ({ path }) => {
       const { code } = await transform(readFileSync(path, "utf8"), {
         define,
         loader: path.endsWith("x") ? "tsx" : "ts",

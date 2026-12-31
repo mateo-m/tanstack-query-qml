@@ -516,6 +516,68 @@ Item {
             compare(asked, ["a"]);
         }
 
+        function test_a_change_that_the_app_takes_back_keeps_new_results() {
+            const client = TanStackQuery.client;
+            const options = { queryKey: ["me"], enabled: false, initialData: "before" };
+            const query = ask(options);
+
+            query.client = new QueryCore.QueryClient();
+            client.setQueryData(["me"], "Emma");
+            query.client = client;
+            tryCompare(query, "data", "Emma");
+
+            query.options = { queryKey: ["you"], enabled: false };
+            client.setQueryData(["me"], "Anne");
+            query.options = options;
+            tryCompare(query, "data", "Anne");
+        }
+
+        function test_a_change_back_in_a_handler_shows_the_rest_of_the_result() {
+            const client = TanStackQuery.client;
+            const query = ask({ queryKey: ["me"], enabled: false });
+
+            query.dataChanged.connect(() => {
+                query.client = new QueryCore.QueryClient();
+                Qt.callLater(() => { query.client = client; });
+            });
+            client.setQueryData(["me"], "Emma");
+            tryCompare(query, "status", "success");
+            compare(query.data, "Emma");
+        }
+
+        function test_mutate_in_the_middle_of_a_change() {
+            const saved = [];
+            const name = client => ({ mutationKey: [client], mutationFn: value => { saved.push(client + " " + value); return value; } });
+            const mutation = createTemporaryObject(mutations, root, { options: name("old") });
+            const next = new QueryCore.QueryClient();
+            const stop = next.getMutationCache().subscribe(event => {
+                if (event.type !== "observerOptionsUpdated") return;
+                stop();
+                mutation.mutate("Emma");
+            });
+
+            mutation.client = next;
+            mutation.options = name("new");
+            tryCompare(mutation, "data", "Emma");
+            compare(saved, ["new Emma"]);
+            compare(next.getMutationCache().getAll().length, 1);
+        }
+
+        function test_refetch_in_the_middle_of_a_change() {
+            const seen = [];
+            const name = key => ({ queryKey: [key], enabled: false, queryFn: context => { seen.push(context.queryKey[0]); return key; } });
+            const query = ask({ queryKey: ["first"], queryFn: context => new Promise(() => {
+                context.signal.addEventListener("abort", () => {
+                    query.options = name("last");
+                    query.refetch();
+                });
+            }) });
+
+            query.options = name("next");
+            tryCompare(query, "data", "last");
+            compare(seen, ["last"]);
+        }
+
         function test_functions_use_the_newest_options() {
             const asked = [];
             const read = context => asked.push(context.queryKey[0]);
@@ -684,6 +746,7 @@ Item {
 
             QueryCore.hydrate(next, JSON.parse(text));
             TanStackQuery.client = next;
+            tryVerify(() => query.observer.getCurrentQuery() === next.getQueryCache().find({ queryKey: ["books"] }));
             compare(query.shown, "books");
             compare(root.calls, 1);
         }

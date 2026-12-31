@@ -1,61 +1,11 @@
 import { expect, test } from "bun:test";
 
-import {
-  arrayBufferEquality,
-  equals,
-  iterableEquality,
-  sparseArrayEquality,
-  subsetEquality,
-  typeEquality,
-} from "@vitest/expect";
-
 import { expect as own, takeFailures } from "./expect.ts";
+import { afterEach, it, runTests } from "./vitest.ts";
 
-const mark = Symbol("mark");
-
-const createError = (message: string, more: object = {}) => Object.assign(new Error(message), more);
-
-const values: Record<string, () => unknown> = {
-  "a hole": () => Array(1),
-  "an undefined item": () => [undefined],
-  "an item": () => [17],
-  "no items": () => [],
-  "an undefined key": () => ({ name: undefined }),
-  "no keys": () => ({}),
-  "a key": () => ({ name: "Emma" }),
-  "two keys": () => ({ name: "Emma", age: 3 }),
-  "a symbol key": () => ({ [mark]: 1 }),
-  "another symbol value": () => ({ [mark]: 2 }),
-  "an error": () => createError("no"),
-  "another error": () => createError("yes"),
-  "an error with a code": () => createError("no", { code: 1 }),
-  "another code": () => createError("no", { code: 2 }),
-  "another type of error": () => new TypeError("no"),
-  "the name of another type": () => createError("no", { name: "TypeError" }),
-  "a pattern": () => /x/,
-  "another pattern": () => /y/,
-  "a pattern with a flag": () => /x/i,
-  "a number object": () => Object(1),
-  "another number object": () => Object(2),
-  "a text object": () => Object("a"),
-  "another text object": () => Object("b"),
-  "a buffer": () => new Uint8Array([1]).buffer,
-  "another buffer": () => new Uint8Array([2]).buffer,
-  "typed numbers": () => new Uint8Array([1]),
-  "other typed numbers": () => new Uint8Array([2]),
-  "an item and a key": () => Object.assign([17], { name: "Emma" }),
-  "an item and another key": () => Object.assign([17], { name: "Anne" }),
-  "a set": () => new Set([1]),
-  "another set": () => new Set([2]),
-  "a map": () => new Map([["a", 1]]),
-  "a date": () => new Date(1),
-  "another date": () => new Date(2),
-  zero: () => 0,
-  "minus zero": () => -0,
-  "not a number": () => NaN,
-  null: () => null,
-  undefined: () => undefined,
-};
+class Book {
+  title = "Emma";
+}
 
 const passes = (check: () => void) => {
   try {
@@ -67,31 +17,45 @@ const passes = (check: () => void) => {
   }
 };
 
-/** How Vitest compares in each of these checks. */
-const comparisons = {
-  toEqual: (one: unknown, other: unknown) => equals(one, other, [iterableEquality]),
-  toStrictEqual: (one: unknown, other: unknown) =>
-    equals(one, other, [iterableEquality, typeEquality, sparseArrayEquality, arrayBufferEquality], true),
-  toMatchObject: (one: unknown, other: unknown) => equals(one, other, [iterableEquality, subsetEquality]),
-};
-
-for (const name of ["toEqual", "toStrictEqual", "toMatchObject"] as const) {
-  test(`${name} refuses all that Vitest refuses`, () => {
-    const accepted: string[] = [];
-
-    for (const [one, createOne] of Object.entries(values)) {
-      for (const [other, createOther] of Object.entries(values)) {
-        if (!passes(() => own(createOne())[name](createOther()))) continue;
-        if (!comparisons[name](createOne(), createOther())) accepted.push(`${one}, ${other}`);
-      }
-    }
-
-    expect(accepted).toEqual([]);
-  });
-}
+// The comparison is Vitest's own. So this shows only that each check gives it the right rules.
+test.each([
+  { name: "a missing key", value: { a: 1, b: undefined }, expected: { a: 1 }, toEqual: true, toStrictEqual: false, toMatchObject: true },
+  { name: "another class", value: new Book(), expected: { title: "Emma" }, toEqual: true, toStrictEqual: false, toMatchObject: true },
+  { name: "one more key", value: { a: 1, b: 2 }, expected: { a: 1 }, toEqual: false, toStrictEqual: false, toMatchObject: true },
+  { name: "a hole", value: Array(1), expected: [undefined], toEqual: true, toStrictEqual: false, toMatchObject: true },
+  { name: "a matcher", value: { a: "x" }, expected: { a: own.any(String) }, toEqual: true, toStrictEqual: true, toMatchObject: true },
+  { name: "another value", value: { a: 1 }, expected: { a: 2 }, toEqual: false, toStrictEqual: false, toMatchObject: false },
+])("$name", ({ value, expected, ...answers }) => {
+  for (const name of ["toEqual", "toStrictEqual", "toMatchObject"] as const) {
+    expect({ name, passes: passes(() => own(value)[name](expected)) }).toEqual({ name, passes: answers[name] });
+    expect({ name, passes: passes(() => own(value).not[name](expected)) }).toEqual({ name, passes: !answers[name] });
+  }
+});
 
 test("a failed check counts when nothing waits for it", async () => {
   own(Promise.reject(new Error("no"))).rejects.toThrow("yes").catch(() => undefined);
   own(Bun.sleep(5)).resolves.toBe(1).catch(() => undefined);
   expect(await takeFailures()).toHaveLength(2);
+});
+
+test("the first failure of a test counts, also when it comes after the test", async () => {
+  let isLate = false;
+
+  afterEach(() => {
+    if (!isLate) throw new Error("after");
+    own(Promise.resolve(1)).resolves.toBe(2).catch(() => undefined);
+  });
+  it("breaks in its body", () => {
+    throw new Error("body");
+  });
+  it("breaks in a check after it", () => {
+    isLate = true;
+  });
+
+  const results = await new Promise<string>((resolve) => void runTests(resolve));
+
+  expect(JSON.parse(results)).toEqual([
+    { name: "breaks in its body", failure: "Error: body" },
+    { name: "breaks in a check after it", failure: "Error: toBe: got 1, expected [2]" },
+  ]);
 });

@@ -1,73 +1,38 @@
-import type { Mock } from "./mocks.ts";
+import {
+  Any,
+  ArrayContaining,
+  AsymmetricMatcher,
+  ObjectContaining,
+  StringContaining,
+  StringMatching,
+  arrayBufferEquality,
+  equals,
+  iterableEquality,
+  sparseArrayEquality,
+  subsetEquality,
+  typeEquality,
+} from "@vitest/expect";
 
-/** A value that decides itself what it is equal to, such as `expect.any(String)`. */
-class Matcher {
-  constructor(
-    readonly name: string,
-    readonly matches: (value: unknown) => boolean,
-  ) {}
-}
+import type { Mock } from "./mocks.ts";
 
 type Mode = "equal" | "strict" | "subset";
 
-const isObject = (value: unknown): value is Record<PropertyKey, unknown> => typeof value === "object" && value !== null;
+const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
 
-const readTag = (value: unknown) => Object.prototype.toString.call(value);
+/** Vitest gives these functions to each of its three comparisons. */
+const testers = {
+  equal: [iterableEquality],
+  strict: [iterableEquality, typeEquality, sparseArrayEquality, arrayBufferEquality],
+  subset: [iterableEquality, subsetEquality],
+};
 
-const readKeys = (value: Record<PropertyKey, unknown>, mode: Mode): PropertyKey[] =>
-  [
-    ...Object.keys(value),
-    ...Object.getOwnPropertySymbols(value).filter((key) => Object.prototype.propertyIsEnumerable.call(value, key)),
-  ].filter((key) => mode === "strict" || value[key] !== undefined);
-
-/** `subset` is the comparison of `toMatchObject`: an object can have more keys than the expected one. */
-function isEqual(value: unknown, expected: unknown, mode: Mode, open: [unknown, unknown][] = []): boolean {
-  if (expected instanceof Matcher) return expected.matches(value);
-  if (value instanceof Matcher) return value.matches(expected);
-  if (Object.is(value, expected)) return true;
-  if (!isObject(value) || !isObject(expected) || readTag(value) !== readTag(expected)) return false;
-  // Two values that point to themselves are equal when no other part is different.
-  if (open.some(([one, other]) => one === value && other === expected)) return true;
-
-  const compare = (one: unknown, other: unknown) => isEqual(one, other, mode, [...open, [value, expected]]);
-
-  if (value instanceof Date && expected instanceof Date) return Object.is(value.getTime(), expected.getTime());
-
-  if (value instanceof RegExp && expected instanceof RegExp) return String(value) === String(expected);
-
-  // `new Number(1)`, `new String("a")` and `new Boolean(true)`.
-  if (/^\[object (Number|String|Boolean)\]$/.test(readTag(value)) && !Object.is(value.valueOf(), expected.valueOf())) return false;
-
-  if (value instanceof ArrayBuffer && expected instanceof ArrayBuffer) {
-    return compare([...new Uint8Array(value)], [...new Uint8Array(expected)]);
-  }
-
-  if (value instanceof Error && expected instanceof Error) {
-    if (value.name !== expected.name || value.message !== expected.message || !compare(value.cause, expected.cause)) return false;
-  }
-
-  const mustHaveOneType = mode === "strict" || value instanceof Error;
-
-  if (mustHaveOneType && Object.getPrototypeOf(value) !== Object.getPrototypeOf(expected)) return false;
-  if (value instanceof Set && expected instanceof Set) return compare([...value], [...expected]);
-  if (value instanceof Map && expected instanceof Map) return compare([...value], [...expected]);
-
-  if (Array.isArray(value) && value.length !== expected.length) return false;
-
-  if (mode === "subset" && !Array.isArray(value)) {
-    return readKeys(expected, "strict").every((key) => key in value && compare(value[key], expected[key]));
-  }
-
-  const keys = readKeys(expected, mode);
-
-  return readKeys(value, mode).length === keys.length && keys.every((key) => key in value && compare(value[key], expected[key]));
-}
+const isEqual = (value: unknown, expected: unknown, mode: Mode) => equals(value, expected, testers[mode], mode === "strict");
 
 function show(value: unknown) {
   const open = new Set<unknown>();
 
   const text = JSON.stringify(value, (_, part: unknown) => {
-    if (part instanceof Matcher) return `<${part.name}>`;
+    if (part instanceof AsymmetricMatcher) return `<${part.toString()}>`;
     if (part instanceof Error) return `<${part.name}: ${part.message}>`;
     if (part === undefined || typeof part === "function") return `<${typeof part}>`;
     if (!isObject(part)) return part;
@@ -201,13 +166,10 @@ export const expect = Object.assign(
     ),
   }),
   {
-    any: (type: { readonly name?: string } & (new () => object)) =>
-      new Matcher("any", (value) => (value !== null && value !== undefined && Object(value) instanceof type)),
-    arrayContaining: (items: unknown[]) =>
-      new Matcher("arrayContaining", (value) => Array.isArray(value) && items.every((item) => value.some((part) => isEqual(part, item, "equal")))),
-    objectContaining: (part: Record<string, unknown>) =>
-      new Matcher("objectContaining", (value) => isObject(value) && Object.keys(part).every((key) => key in value && isEqual(value[key], part[key], "equal"))),
-    stringContaining: (text: string) => new Matcher(text, (value) => typeof value === "string" && value.includes(text)),
-    stringMatching: (pattern: RegExp) => new Matcher(String(pattern), (value) => typeof value === "string" && pattern.test(value)),
+    any: (type: unknown) => new Any(type),
+    arrayContaining: (items: unknown[]) => new ArrayContaining(items),
+    objectContaining: (part: Record<string, unknown>) => new ObjectContaining(part),
+    stringContaining: (text: string) => new StringContaining(text),
+    stringMatching: (pattern: string | RegExp) => new StringMatching(pattern),
   },
 );

@@ -28,11 +28,7 @@ Observer {
     property var promise
     property string status: "pending"
 
-    function refetch(options) {
-        start();
-
-        return observer.refetch(options);
-    }
+    function refetch(options) { return call(function (observer) { return observer.refetch(options); }); }
 
     createObserver: function (client, options) { return new QueryCore.QueryObserver(client, options); }
 }

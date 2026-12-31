@@ -37,6 +37,8 @@ TestCase {
         });
         Suite.runTests(function (results) { root.results = results; });
         tryVerify(function () { return root.results !== ""; }, 20000);
-        JSON.parse(root.results).forEach(function (result) { console.log("RESULT " + JSON.stringify(result)); });
+        JSON.parse(root.results).forEach(function (result) {
+            console.log("RESULT " + JSON.stringify({ suite: root.name, name: result.name, failure: result.failure }));
+        });
     }
 }

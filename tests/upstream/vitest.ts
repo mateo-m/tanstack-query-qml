@@ -58,34 +58,40 @@ export const afterEach = (run: Step) => void getSuite().after.push(run);
 
 async function runTest({ suites, run }: Test) {
   const last: Step[] = [];
+  const failures: unknown[] = [];
 
-  void takeFailures();
+  const tryStep = async (step: Step) => {
+    try {
+      await step();
+    } catch (error) {
+      failures.push(error);
+    }
+    failures.push(...(await takeFailures()));
+  };
+
+  await takeFailures();
   restoreAllMocks();
-
-  try {
+  await tryStep(async () => {
     for (const { before } of suites) for (const step of before) await step();
     await run({ onTestFinished: (step) => void last.push(step) });
-    const failures = await takeFailures();
+  });
+  for (const { after } of [...suites].reverse()) for (const step of [...after].reverse()) await tryStep(step);
+  for (const step of last) await tryStep(step);
 
-    if (failures.length > 0) throw failures[0];
-  } finally {
-    for (const { after } of [...suites].reverse()) for (const step of [...after].reverse()) await step();
-    for (const step of last) await step();
-  }
+  return failures;
 }
 
 export type Result = { readonly name: string; readonly failure: string | null };
+
+const show = (error: unknown) => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));
 
 export async function runTests(finish: (results: string) => void) {
   const results: Result[] = [];
 
   for (const test of tests) {
-    const failure = await runTest(test).then(
-      () => null,
-      (error: unknown) => (error instanceof Error ? `${error.name}: ${error.message}` : String(error)),
-    );
+    const failures = await runTest(test);
 
-    results.push({ name: test.name, failure });
+    results.push({ name: test.name, failure: failures.length === 0 ? null : show(failures[0]) });
   }
 
   finish(JSON.stringify(results));

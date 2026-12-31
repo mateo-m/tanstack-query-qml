@@ -11,18 +11,31 @@ QtObject {
     property var subscription: null
     property var applied: ({})
     property bool isApplying: false
+    // The observer has a result that the app did not get, because a change was on its way.
+    property bool isBehind: false
 
-    // The functions of the components call this first, because the app can call them before `Component.onCompleted` or right after a change.
     function start() {
         if (!subscription) subscription = TanStackQuery.createSubscription(root);
         apply();
+    }
+
+    // The functions of the components use this, because the app can call them before `Component.onCompleted` or right after a change. In the middle of a change there is no observer for the new values yet.
+    function call(action) {
+        start();
+
+        return isApplying ? Promise.resolve().then(function () { return call(action); }) : action(observer);
     }
 
     function isChanged() { return applied.client !== client || applied.options !== options; }
 
     // QML changes `client` and `options` one after the other, and the library can call the app in the middle of a change. So the changes wait, and this function then uses all of them at once.
     function apply() {
-        if (isApplying || !isChanged()) return;
+        if (isApplying) return;
+        // The app can take a change back before it happens here.
+        if (!isChanged()) {
+            if (isBehind) show();
+            return;
+        }
         var last = applied;
 
         isApplying = true;
@@ -41,7 +54,8 @@ QtObject {
 
     // The library calls this in the middle of its own work, also during `apply`. A result that belongs to an old client or old options must not reach the app.
     function listen() {
-        if (!isApplying && !isChanged()) show();
+        if (isApplying || isChanged()) isBehind = true;
+        else show();
     }
 
     // Each property changes alone. This sequence keeps a binding such as `isSuccess ? data.name : ""` correct after each change.
@@ -54,6 +68,8 @@ QtObject {
     function show() {
         var result = observer.getCurrentResult();
 
+        isBehind = false;
+
         // The functions of the observer are functions of the components, so that the app can call them before this object starts.
         var names = Object.keys(result)
             .filter(function (name) { return !(name in observer) && !Object.is(root[name], result[name]); })
@@ -62,7 +78,10 @@ QtObject {
         for (var index = 0; index < names.length; index++) {
             root[names[index]] = result[names[index]];
             // A handler of the app can change the options or the result.
-            if (isChanged()) return;
+            if (isChanged()) {
+                isBehind = true;
+                return;
+            }
             if (observer.getCurrentResult() !== result) return show();
         }
     }

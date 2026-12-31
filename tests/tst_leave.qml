@@ -6,39 +6,56 @@ import "../tanstack-query"
 Item {
     id: root
 
-    property int book: 1
     property int step: 0
-    property var requests: []
+    property var one: shelves.createObject(root, { objectName: "one" })
+    property var two: shelves.createObject(root, { objectName: "two" })
 
     Component {
-        id: page
+        id: shelves
 
-        Query {
-            options: ({
-                queryKey: ["book", root.book],
-                queryFn: context => {
-                    root.requests.push(context.queryKey[1]);
+        Item {
+            id: shelf
 
-                    return context.queryKey[1];
+            property int book: 1
+            property var requests: []
+            property var query: page.createObject(shelf)
+
+            function removePages() {
+                book++;
+                loader.active = false;
+                query.destroy();
+            }
+
+            Component {
+                id: page
+
+                Query {
+                    options: ({
+                        queryKey: ["book", shelf.objectName, shelf.book],
+                        queryFn: context => {
+                            shelf.requests.push(context.queryKey[2]);
+
+                            return context.queryKey[2];
+                        }
+                    })
                 }
-            })
+            }
+
+            Loader { id: loader; sourceComponent: page }
         }
     }
 
-    Loader { id: loader; sourceComponent: page }
-
     Timer {
-        property var query: page.createObject(root)
-
         interval: 50
         repeat: true
         running: true
         onTriggered: {
             root.step++;
             if (root.step !== 1) return;
-            root.book = 2;
-            loader.active = false;
-            query.destroy();
+            root.one.removePages();
+            root.two.book = 10;
+            // This runs after the query heard of the first change, and before it uses that change.
+            Qt.callLater(root.two.removePages);
         }
     }
 
@@ -46,6 +63,8 @@ Item {
         name: "Leave"
         when: root.step === 4
 
-        function test_no_request_for_an_object_that_goes_away() { compare(root.requests, [1]); }
+        function test_no_request_after_one_change() { compare(root.one.requests, [1]); }
+
+        function test_no_request_after_two_changes() { compare(root.two.requests, [1]); }
     }
 }

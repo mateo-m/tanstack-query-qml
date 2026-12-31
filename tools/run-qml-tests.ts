@@ -46,7 +46,7 @@ const files = readdirSync(join(root, "tests")).filter((name) => /^tst_.*\.qml$/.
 
 // Qt Test takes a function such as `test_saved_data` for the data of `test_saved`, and never runs it.
 for (const file of files) {
-  const names = new Set([...(await Bun.file(join(root, "tests", file)).text()).matchAll(/function (test_\w+)/g)].map(([, name = ""]) => name));
+  const names = new Set([...(await Bun.file(join(root, "tests", file)).text()).matchAll(/function\s+(test_\w+)/g)].map(([, name = ""]) => name));
   const skipped = [...names].filter((name) => name.endsWith("_data") && !names.has(name.slice(0, -5)));
 
   if (skipped.length > 0) throw new Error(`Qt never runs ${skipped.join(", ")} in ${file}. Give it a name that does not end with _data.`);
