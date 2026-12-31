@@ -109,7 +109,7 @@ Item {
 
         function ask(options) { return createTemporaryObject(queries, root, { options: options }); }
 
-        function test_shows_the_data() {
+        function test_shows_the_result() {
             const query = ask({ queryKey: ["books"], queryFn: root.read });
 
             compare(query.shown, "wait");
@@ -151,12 +151,11 @@ Item {
             tryCompare(query, "isStale", true);
         }
 
-        function test_new_key_loads_new_data() {
+        function test_new_key_loads_again() {
             const query = ask({ queryKey: ["books"], queryFn: root.read });
 
             tryCompare(query, "shown", "books");
             query.options = { queryKey: ["films"], queryFn: root.read };
-            compare(query.shown, "wait");
             tryCompare(query, "shown", "films");
         }
 
@@ -280,8 +279,57 @@ Item {
 
             query.dataChanged.connect(() => { if (query.data === 3) query.options = { queryKey: ["b"], enabled: false }; });
             TanStackQuery.client.setQueryData(["a"], 3);
-            tryCompare(query, "status", "pending");
+            compare(query.data, 3);
+            tryCompare(query, "data", undefined);
+            compare(query.status, "pending");
             checkResult(query);
+        }
+
+        function test_functions_in_a_handler_use_the_newest_options() {
+            const seen = [];
+            const read = context => { seen.push(context.queryKey[0]); return context.queryKey[0]; };
+            const query = ask({ queryKey: ["a"], enabled: false, queryFn: read });
+
+            query.dataChanged.connect(() => {
+                if (query.data !== "kept") return;
+                query.options = { queryKey: ["c"], enabled: false, queryFn: read };
+                query.refetch();
+            });
+            query.options = { queryKey: ["b"], enabled: false, queryFn: read, initialData: "kept" };
+            tryCompare(query, "data", "c");
+            compare(seen, ["c"]);
+        }
+
+        function test_mutation_in_a_handler_uses_the_newest_client() {
+            const other = new QueryCore.QueryClient();
+            const seen = [];
+            const getOptions = name => ({ mutationKey: [name], mutationFn: (value, context) => { seen.push([context.client === other, name, value].join("/")); return value; } });
+            const mutation = createTemporaryObject(mutations, root, { options: getOptions("first") });
+
+            mutation.mutate(1);
+            tryCompare(mutation, "isSuccess", true);
+            mutation.isIdleChanged.connect(() => {
+                if (!mutation.isIdle || mutation.client === other) return;
+                mutation.client = other;
+                mutation.options = getOptions("last");
+                mutation.mutate(2);
+            });
+            mutation.options = getOptions("middle");
+            tryVerify(() => seen.length === 2);
+            compare(seen, ["false/first/1", "true/last/2"]);
+        }
+
+        function test_old_client_is_silent_after_a_change() {
+            const clients = [new QueryCore.QueryClient(), new QueryCore.QueryClient()];
+            const query = createTemporaryObject(queries, root, { client: clients[0], options: { queryKey: ["account"], initialData: "Alice", enabled: false } });
+            const seen = [];
+
+            clients[1].setQueryData(["account"], "Bob");
+            query.dataChanged.connect(() => seen.push(query.data));
+            query.client = clients[1];
+            clients[0].setQueryData(["account"], "Alice again");
+            tryCompare(query, "data", "Bob");
+            compare(seen, ["Bob"]);
         }
 
         function test_reset_in_a_handler() {
@@ -627,7 +675,7 @@ Item {
             compare(seen, ["Emma saved", "refused", "refused", "caught refused"]);
         }
 
-        function test_saved_data() {
+        function test_restores_saved_queries() {
             const query = ask({ queryKey: ["books"], queryFn: root.read, staleTime: 60000 });
 
             tryCompare(query, "isSuccess", true);

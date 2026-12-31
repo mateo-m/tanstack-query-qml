@@ -22,6 +22,14 @@ QtObject {
             property QtObject owner
             property var release: null
 
+            // A change can come right before the app removes the owner, and nobody needs its request then. Qt removes the owner in the next step of the event loop, so this waits for the step after it.
+            property Timer later: Timer {
+                interval: 0
+                onTriggered: if (owner) owner.apply()
+            }
+
+            function applyLater() { Qt.callLater(later.restart); }
+
             function open(client, observer, listener) {
                 if (release) return;
                 client.mount();

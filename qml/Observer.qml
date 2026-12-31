@@ -18,9 +18,11 @@ QtObject {
         apply();
     }
 
+    function isChanged() { return applied.client !== client || applied.options !== options; }
+
     // QML changes `client` and `options` one after the other, and the library can call the app in the middle of a change. So the changes wait, and this function then uses all of them at once.
     function apply() {
-        if (isApplying || (applied.client === client && applied.options === options)) return;
+        if (isApplying || !isChanged()) return;
         var last = applied;
 
         isApplying = true;
@@ -30,11 +32,16 @@ QtObject {
             if (last.client !== applied.client || applied.options.subscribed === false) subscription.close();
             if (last.client !== applied.client) observer = createObserver(applied.client, applied.options);
             else observer.setOptions(applied.options);
-            if (applied.options.subscribed !== false) subscription.open(applied.client, observer, show);
+            if (applied.options.subscribed !== false) subscription.open(applied.client, observer, listen);
         } finally {
             isApplying = false;
         }
-        show();
+        listen();
+    }
+
+    // The library calls this in the middle of its own work, also during `apply`. A result that belongs to an old client or old options must not reach the app.
+    function listen() {
+        if (!isApplying && !isChanged()) show();
     }
 
     // Each property changes alone. This sequence keeps a binding such as `isSuccess ? data.name : ""` correct after each change.
@@ -54,13 +61,14 @@ QtObject {
 
         for (var index = 0; index < names.length; index++) {
             root[names[index]] = result[names[index]];
-            // A handler of the app can change the result.
+            // A handler of the app can change the options or the result.
+            if (isChanged()) return;
             if (observer.getCurrentResult() !== result) return show();
         }
     }
 
-    onClientChanged: if (subscription) Qt.callLater(apply)
-    onOptionsChanged: if (subscription) Qt.callLater(apply)
+    onClientChanged: if (subscription) subscription.applyLater()
+    onOptionsChanged: if (subscription) subscription.applyLater()
 
     Component.onCompleted: start()
 }
