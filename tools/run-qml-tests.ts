@@ -1,0 +1,74 @@
+import { cpSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const root = join(import.meta.dir, "..");
+
+// QT5_PYTHON is a Python with the PyQt5 wheel, and QT6_PYTHON is one with PySide6. QT5_BIN is the folder of the Qt 5.15 tools.
+const { QT5_PYTHON, QT5_BIN = "/usr/lib/qt5/bin", QT6_PYTHON } = process.env;
+
+const qt5 = QT5_PYTHON
+  ? [QT5_PYTHON, join(root, "tools/qmltestrunner.py")]
+  : [join(QT5_BIN, "qmltestrunner")];
+
+const runs: { name: string; command: string[]; env?: Record<string, string> }[] = [
+  { name: "Qt 5.15", command: qt5 },
+  // With this variable, Qt 5.15 collects garbage at each step. So a fault of its memory shows in each run.
+  { name: "Qt 5.15 with constant garbage collection", command: qt5, env: { QV4_MM_AGGRESSIVE_GC: "1" } },
+];
+
+if (QT6_PYTHON) {
+  runs.push({ name: "Qt 6", command: [QT6_PYTHON, join(root, "tools/qmltestrunner6.py")] });
+}
+
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch: async ({ url }) => {
+    const { pathname } = new URL(url);
+
+    if (pathname === "/books.json") return Response.json([{ title: "Emma" }, { title: "Persuasion" }]);
+
+    const file = Bun.file(join(root, pathname));
+    const isPublic = /^\/(tests\/remote|tanstack-query)\/[\w.-]+$/.test(pathname);
+
+    return isPublic && (await file.exists()) ? new Response(file) : new Response(null, { status: 404 });
+  },
+});
+
+await Bun.write(join(root, "tests/server.js"), `.pragma library\nvar address = "${server.url.origin}";\n`);
+
+// The example is an app, so it has its own copy of the folder.
+cpSync(join(root, "tanstack-query"), join(root, "example/tanstack-query"), { recursive: true });
+
+const files = readdirSync(join(root, "tests")).filter((name) => /^tst_.*\.qml$/.test(name));
+
+const results = await Promise.all(
+  runs.flatMap(({ name, command, env }) =>
+    files.map(async (file) => {
+      const child = Bun.spawn([...command, "-input", join(root, "tests", file)], {
+        env: {
+          ...process.env,
+          QT_QPA_PLATFORM: "offscreen",
+          QT_QUICK_BACKEND: "software",
+          QT_FORCE_STDERR_LOGGING: "1",
+          ...env,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const output = (await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()])).join("");
+      const code = await child.exited;
+      // A binding that reads a missing value gives a warning, and not a failed test.
+      const warnings = output.split("\n").filter((line) => /tanstack-query\/.*(Error|Warning)|TypeError/.test(line));
+      const isGood = code === 0 && warnings.length === 0;
+
+      console.log(`${isGood ? "PASS" : "FAIL"} ${name}, ${file}: ${/Totals:.*/.exec(output)?.[0] ?? `exit ${code}`}`);
+      if (!isGood) console.log(output);
+
+      return isGood;
+    }),
+  ),
+);
+
+await server.stop(true);
+process.exit(results.every(Boolean) ? 0 : 1);

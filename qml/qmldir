@@ -1,0 +1,6 @@
+singleton TanStackQuery 1.0 TanStackQuery.qml
+QueryClientProvider 1.0 QueryClientProvider.qml
+Query 1.0 Query.qml
+InfiniteQuery 1.0 InfiniteQuery.qml
+Mutation 1.0 Mutation.qml
+internal Observer Observer.qml

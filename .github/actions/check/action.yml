@@ -1,0 +1,45 @@
+name: Check and pack
+description: Installs, checks the types, runs the tests, and packs the package.
+
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.4.5
+    - shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -qq --no-install-recommends qtdeclarative5-dev-tools qml-module-qtqml qml-module-qtquick2 qml-module-qtquick-window2 qml-module-qttest fonts-dejavu-core
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+    - shell: bash
+      run: |
+        python -m pip install --quiet pyside6-essentials==6.12.1
+        echo "QT6_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
+    # The runners cannot create an OpenGL context.
+    - shell: bash
+      run: printf 'QT_QPA_PLATFORM=offscreen\nQT_QUICK_BACKEND=software\n' >> "$GITHUB_ENV"
+    - shell: bash
+      run: bun ci --ignore-scripts
+    - shell: bash
+      run: bun run typecheck
+    - id: lock
+      shell: bash
+      run: echo "wiki=$(jq -r .wiki wiki.lock.json)" >> "$GITHUB_OUTPUT"
+    - uses: actions/checkout@v6
+      with:
+        repository: ${{ github.repository }}.wiki
+        ref: ${{ steps.lock.outputs.wiki }}
+        path: .wiki
+    - shell: bash
+      run: bun run test
+    - shell: bash
+      run: bun run test:upstream
+    - shell: bash
+      run: bun run wiki check
+    - shell: bash
+      run: |
+        bun pm pack
+        zip -qr "tanstack-query-qml-$(jq -r .version package.json).zip" tanstack-query

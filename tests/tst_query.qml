@@ -1,0 +1,321 @@
+import QtQuick 2.15
+import QtTest 1.15
+import "../tanstack-query"
+import "../tanstack-query/query-core.mjs" as QueryCore
+import "server.js" as Server
+
+Item {
+    id: root
+
+    property int calls: 0
+
+    function read(context) {
+        calls++;
+
+        return new Promise(resolve => resolve({ name: context.queryKey[0], call: calls }));
+    }
+
+    Component {
+        id: queries
+
+        Query {
+            // Each change of a property alone must keep this binding correct.
+            property string shown: isPending ? "wait" : isError ? error.message : data.name
+        }
+    }
+
+    Component { id: pages; InfiniteQuery {} }
+
+    Component { id: mutations; Mutation {} }
+
+    Component { id: providers; QueryClientProvider {} }
+
+    Component { id: loaders; Loader {} }
+
+    TestCase {
+        name: "Query"
+
+        function init() {
+            // The objects of the last test go away in the next event loop. Before that, they would ask the new client for data.
+            wait(0);
+            QueryCore.onlineManager.setOnline(true);
+            root.calls = 0;
+            TanStackQuery.client = new QueryCore.QueryClient();
+        }
+
+        function ask(options) { return createTemporaryObject(queries, root, { options: options }); }
+
+        function test_shows_the_data() {
+            const query = ask({ queryKey: ["books"], queryFn: root.read });
+
+            compare(query.shown, "wait");
+            verify(query.isFetching);
+            tryCompare(query, "shown", "books");
+            compare(query.status, "success");
+            compare(query.fetchStatus, "idle");
+            compare(query.data.call, 1);
+        }
+
+        function test_equal_keys_share_one_request() {
+            const one = ask({ queryKey: ["books", { page: 1, sort: "name" }], queryFn: root.read });
+            const other = ask({ queryKey: ["books", { sort: "name", page: 1 }], queryFn: root.read });
+
+            tryCompare(one, "isSuccess", true);
+            tryCompare(other, "isSuccess", true);
+            compare(root.calls, 1);
+            verify(one.data === other.data);
+        }
+
+        function test_fresh_data_needs_no_request() {
+            const first = ask({ queryKey: ["books"], queryFn: root.read, staleTime: 60000 });
+
+            tryCompare(first, "isSuccess", true);
+            first.destroy();
+            wait(20);
+            const second = ask({ queryKey: ["books"], queryFn: root.read, staleTime: 60000 });
+
+            compare(second.shown, "books");
+            verify(!second.isFetching);
+            compare(root.calls, 1);
+        }
+
+        function test_data_gets_stale() {
+            const query = ask({ queryKey: ["books"], queryFn: root.read, staleTime: 80 });
+
+            tryCompare(query, "isSuccess", true);
+            verify(!query.isStale);
+            tryCompare(query, "isStale", true);
+        }
+
+        function test_new_key_loads_new_data() {
+            const query = ask({ queryKey: ["books"], queryFn: root.read });
+
+            tryCompare(query, "shown", "books");
+            query.options = { queryKey: ["films"], queryFn: root.read };
+            compare(query.shown, "wait");
+            tryCompare(query, "shown", "films");
+        }
+
+        function test_failure_then_retry() {
+            const fail = () => { root.calls++; return Promise.reject(new Error("no network")); };
+            const query = ask({ queryKey: ["books"], queryFn: fail, retry: 1, retryDelay: 200 });
+
+            tryCompare(query, "failureCount", 1);
+            compare(query.shown, "wait");
+            tryCompare(query, "shown", "no network");
+            compare(root.calls, 2);
+            query.options = { queryKey: ["books"], queryFn: root.read };
+            query.refetch();
+            tryCompare(query, "shown", "books");
+        }
+
+        // On a server, TanStack Query does not retry. It must not think that QML is a server.
+        function test_retries_by_default() {
+            const query = ask({ queryKey: ["books"], queryFn: () => Promise.reject(new Error("no network")) });
+
+            tryCompare(query, "failureCount", 1);
+            wait(100);
+            verify(query.isPending);
+        }
+
+        function test_refetch_interval() {
+            const query = ask({ queryKey: ["books"], queryFn: root.read, refetchInterval: 30 });
+
+            tryVerify(() => query.data && query.data.call >= 3);
+            query.destroy();
+            wait(60);
+            const calls = root.calls;
+
+            wait(120);
+            compare(root.calls, calls);
+        }
+
+        function test_unused_data_goes_away() {
+            const query = ask({ queryKey: ["books"], queryFn: root.read, gcTime: 50 });
+
+            tryCompare(query, "isSuccess", true);
+            wait(120);
+            verify(TanStackQuery.client.getQueryData(["books"]) !== undefined);
+            query.destroy();
+            tryVerify(() => TanStackQuery.client.getQueryData(["books"]) === undefined);
+        }
+
+        function test_select_and_placeholder() {
+            const query = ask({ queryKey: ["books"], queryFn: root.read, select: book => ({ name: book.name.toUpperCase() }), placeholderData: { name: "soon" } });
+
+            compare(query.shown, "SOON");
+            verify(query.isPlaceholderData);
+            tryCompare(query, "shown", "BOOKS");
+            verify(!query.isPlaceholderData);
+        }
+
+        function test_same_data_does_not_change_the_property() {
+            const query = ask({ queryKey: ["books"], queryFn: () => Promise.resolve({ name: "books", list: [1, 2] }) });
+
+            tryCompare(query, "isSuccess", true);
+            changes.target = query;
+            changes.clear();
+            query.refetch();
+            tryCompare(query, "isFetching", true);
+            tryCompare(query, "isFetching", false);
+            compare(changes.count, 0);
+            changes.target = null;
+        }
+
+        function test_disabled() {
+            const query = ask({ queryKey: ["books"], queryFn: root.read, enabled: false });
+
+            wait(50);
+            compare(root.calls, 0);
+            verify(!query.isEnabled);
+            query.options = { queryKey: ["books"], queryFn: root.read, enabled: true };
+            tryCompare(query, "shown", "books");
+        }
+
+        // Nothing but the query itself keeps these objects alive.
+        function test_an_object_without_a_parent() {
+            const countObservers = () => TanStackQuery.client.getQueryCache().find({ queryKey: ["alone"] }).getObserversCount();
+
+            changes.target = queries.createObject(null, { options: { queryKey: ["alone"], queryFn: root.read } });
+            tryCompare(changes.target, "isSuccess", true);
+            gc();
+            wait(5);
+            gc();
+            compare(countObservers(), 1);
+            changes.target.destroy();
+            tryVerify(() => countObservers() === 0);
+        }
+
+        function test_provider_sets_the_client() {
+            const client = new QueryCore.QueryClient({ defaultOptions: { queries: { staleTime: 60000 } } });
+
+            createTemporaryObject(providers, root, { client: client });
+            verify(TanStackQuery.client === client);
+            const query = ask({ queryKey: ["books"], queryFn: root.read });
+
+            tryCompare(query, "isSuccess", true);
+            verify(!query.isStale);
+        }
+
+        function test_new_client_while_a_query_is_open() {
+            const query = ask({ queryKey: ["books"], queryFn: root.read });
+
+            tryCompare(query, "isSuccess", true);
+            const old = TanStackQuery.client;
+
+            TanStackQuery.client = new QueryCore.QueryClient();
+            compare(query.shown, "wait");
+            tryCompare(query, "isSuccess", true);
+            compare(query.data.call, 2);
+            compare(old.getQueryCache().find({ queryKey: ["books"] }).getObserversCount(), 0);
+        }
+
+        function test_refetch_when_the_app_is_visible_again() {
+            const query = ask({ queryKey: ["books"], queryFn: root.read });
+
+            tryCompare(query, "isSuccess", true);
+            QueryCore.focusManager.setFocused(false);
+            QueryCore.focusManager.setFocused(true);
+            tryVerify(() => query.data.call === 2);
+        }
+
+        function test_offline() {
+            QueryCore.onlineManager.setOnline(false);
+            const query = ask({ queryKey: ["books"], queryFn: root.read });
+
+            tryCompare(query, "isPaused", true);
+            QueryCore.onlineManager.setOnline(true);
+            tryCompare(query, "isSuccess", true);
+        }
+
+        function test_client_changes_reach_the_query() {
+            const query = ask({ queryKey: ["books"], queryFn: root.read });
+
+            tryCompare(query, "isSuccess", true);
+            TanStackQuery.client.setQueryData(["books"], { name: "new" });
+            tryCompare(query, "shown", "new");
+            TanStackQuery.client.invalidateQueries({ queryKey: ["books"] });
+            tryCompare(query, "shown", "books");
+        }
+
+        function test_pages() {
+            const query = createTemporaryObject(pages, root, { options: {
+                queryKey: ["pages"],
+                queryFn: ({ pageParam }) => Promise.resolve({ page: pageParam, next: pageParam < 2 ? pageParam + 1 : null }),
+                initialPageParam: 1,
+                getNextPageParam: last => last.next
+            } });
+
+            tryCompare(query, "isSuccess", true);
+            verify(query.hasNextPage);
+            query.fetchNextPage();
+            tryVerify(() => query.data.pages.length === 2);
+            compare(query.data.pageParams[1], 2);
+            tryCompare(query, "hasNextPage", false);
+        }
+
+        function test_mutation() {
+            const seen = [];
+            const mutation = createTemporaryObject(mutations, root, { options: {
+                mutationFn: name => name === "bad" ? Promise.reject(new Error("refused")) : Promise.resolve(name + " saved"),
+                onSuccess: data => { seen.push(data); },
+                onError: error => { seen.push(error.message); }
+            } });
+
+            verify(mutation.isIdle);
+            mutation.mutate("Emma");
+            tryCompare(mutation, "data", "Emma saved");
+            compare(mutation.variables, "Emma");
+            mutation.mutate("bad");
+            tryCompare(mutation, "isError", true);
+            compare(mutation.error.message, "refused");
+            compare(mutation.data, undefined);
+            mutation.reset();
+            tryCompare(mutation, "isIdle", true);
+            mutation.mutateAsync("bad").catch(error => { seen.push("caught " + error.message); });
+            tryCompare(seen, "length", 4);
+            compare(seen, ["Emma saved", "refused", "refused", "caught refused"]);
+        }
+
+        function test_saved_data() {
+            const query = ask({ queryKey: ["books"], queryFn: root.read, staleTime: 60000 });
+
+            tryCompare(query, "isSuccess", true);
+            const text = JSON.stringify(QueryCore.dehydrate(TanStackQuery.client));
+            const next = new QueryCore.QueryClient();
+
+            QueryCore.hydrate(next, JSON.parse(text));
+            TanStackQuery.client = next;
+            compare(query.shown, "books");
+            compare(root.calls, 1);
+        }
+
+        // An update of TanStack Query can add a field to its result. Then this test fails.
+        function test_each_field_has_a_property_data() {
+            return [
+                { tag: "Query", type: queries, observer: QueryCore.QueryObserver, options: { queryKey: ["a"], enabled: false } },
+                { tag: "InfiniteQuery", type: pages, observer: QueryCore.InfiniteQueryObserver, options: { queryKey: ["b"], enabled: false } },
+                { tag: "Mutation", type: mutations, observer: QueryCore.MutationObserver, options: {} }
+            ];
+        }
+
+        function test_each_field_has_a_property(row) {
+            const object = createTemporaryObject(row.type, root, { options: row.options });
+            const result = new row.observer(TanStackQuery.client, row.options).getCurrentResult();
+
+            for (const name in result) {
+                verify(name in object, name);
+                if (typeof result[name] !== "function" && name !== "promise") compare(object[name], result[name], name);
+            }
+        }
+
+        function test_over_http() {
+            const loader = createTemporaryObject(loaders, root, { source: Server.address + "/tests/remote/App.qml" });
+
+            tryCompare(loader, "status", Loader.Ready);
+            tryCompare(loader.item.query, "data", "over HTTP");
+        }
+    }
+
+    SignalSpy { id: changes; signalName: "dataChanged" }
+}

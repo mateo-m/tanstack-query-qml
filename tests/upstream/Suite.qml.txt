@@ -1,0 +1,42 @@
+import QtQuick 2.15
+import QtTest 1.15
+import "SUITE.mjs" as Suite
+
+TestCase {
+    id: root
+
+    property var timers: ({})
+    property string results: ""
+
+    name: "SUITE"
+
+    Component {
+        id: timer
+
+        Timer {
+            property int handle
+
+            running: true
+            onTriggered: {
+                root.stopTimer(handle);
+                Suite.fireHostTimer(handle);
+            }
+        }
+    }
+
+    function stopTimer(handle) {
+        if (root.timers[handle] === undefined) return;
+        root.timers[handle].destroy();
+        delete root.timers[handle];
+    }
+
+    function test_upstream() {
+        Suite.installHostTimers({
+            start: function (handle, delay) { root.timers[handle] = timer.createObject(root, { handle: handle, interval: delay }); },
+            stop: root.stopTimer
+        });
+        Suite.runTests(function (results) { root.results = results; });
+        tryVerify(function () { return root.results !== ""; }, 20000);
+        JSON.parse(root.results).forEach(function (result) { console.log("RESULT " + JSON.stringify(result)); });
+    }
+}

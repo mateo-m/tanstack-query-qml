@@ -1,0 +1,12 @@
+node_modules/
+/tanstack-query/
+/upstream/
+*.tgz
+*.zip
+!vendor/*.tgz
+.wiki/
+.wiki-examples/
+tools/__pycache__/
+tests/server.js
+tests/upstream/.query/
+/example/tanstack-query/
