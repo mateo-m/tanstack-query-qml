@@ -28,6 +28,8 @@ QtObject {
             property Timer later: Timer {
                 interval: 0
                 onTriggered: {
+                    // A call of the app can use the change before this.
+                    if (since === 0) return;
                     since = 0;
                     if (owner) owner.apply();
                 }

@@ -21,9 +21,11 @@ QtObject {
         property bool isBehind: false
         // The calls of the app that wait for a change, in their order.
         property var calls: []
+        property bool isLeaving: false
 
         function start() {
             if (!subscription) subscription = TanStackQuery.createSubscription(inner);
+            subscription.since = 0;
             apply();
         }
 
@@ -33,25 +35,48 @@ QtObject {
 
             return new Promise(function (resolve, reject) {
                 calls.push({ action: action, resolve: resolve, reject: reject });
-                if (calls.length === 1) Promise.resolve().then(runCalls);
+                if (calls.length > 1) return;
+                // Only a component with a waiting call may run code at its end: the engine of Qt 5.15 can stop the app when it removes a component during a garbage collection.
+                root.Component.destruction.connect(leave);
+                runCallsLater();
             });
+        }
+
+        function runCallsLater() {
+            var waiting = calls;
+            // The function below holds this component, so a garbage collection cannot remove it before its calls.
+            var owner = root;
+
+            Promise.resolve().then(function () { if (waiting.length > 0) owner.internals.runCalls(); });
+        }
+
+        // An app can save something and remove the page at once. In Qt 6, the functions of a removed component do not run later.
+        function leave() {
+            isLeaving = true;
+            isApplying = false;
+            runCalls();
         }
 
         function runCalls() {
             while (calls.length > 0) {
+                var next = null;
+
                 try {
                     start();
                     // The app changed something again in the middle of the change.
-                    if (isChanged()) {
-                        Promise.resolve().then(runCalls);
+                    if (isChanged() && !isLeaving) {
+                        runCallsLater();
                         return;
                     }
-                    calls[0].resolve(calls[0].action(observer));
+                    next = calls.shift();
+                    // The app removed this component in the middle of the change, and `leave` ran all calls.
+                    if (!next) return;
+                    next.resolve(next.action(observer));
                 } catch (error) {
-                    calls[0].reject(error);
+                    (next || calls.shift()).reject(error);
                 }
-                calls.shift();
             }
+            root.Component.destruction.disconnect(leave);
         }
 
         function isChanged() { return applied.client !== root.client || applied.options !== root.options; }
@@ -71,10 +96,10 @@ QtObject {
             applied = { client: root.client, options: root.options };
             try {
                 // With a subscription, new options can start a request.
-                if (last.client !== applied.client || applied.options.subscribed === false) subscription.close();
+                if (isLeaving || last.client !== applied.client || applied.options.subscribed === false) subscription.close();
                 if (last.client !== applied.client) observer = root.createObserver(applied.client, applied.options);
                 else observer.setOptions(applied.options);
-                if (applied.options.subscribed !== false) subscription.open(applied.client, observer, listen);
+                if (!isLeaving && applied.options.subscribed !== false) subscription.open(applied.client, observer, listen);
                 isDone = true;
             } finally {
                 isApplying = false;
@@ -86,6 +111,7 @@ QtObject {
 
         // The library calls this in the middle of its own work, also during `apply`. A result that belongs to an old client or old options must not reach the app.
         function listen() {
+            if (isLeaving) return;
             if (isApplying || isChanged()) isBehind = true;
             else show();
         }
@@ -97,10 +123,18 @@ QtObject {
             return value === null || value === undefined ? 3 : 0;
         }
 
+        // As in the adapter for React, `promise` of a query gets its result also when the component is gone.
+        function finishPromise(asked) {
+            var update = function () { asked.updateResult(); };
+
+            asked.getCurrentQuery().promise.then(update, update);
+        }
+
         function show() {
             var result = observer.getCurrentResult();
 
             isBehind = false;
+            if (result.isLoading && result.isFetching && observer.options.experimental_prefetchInRender) finishPromise(observer);
 
             // The functions of the observer are functions of the components, so that the app can call them before this object starts.
             var names = Object.keys(result)

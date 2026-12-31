@@ -91,7 +91,7 @@ async function check({ name, command }: (typeof runs)[number]) {
   // A known test that fails for another reason, or that did not run, is a problem too.
   const wrong = results.filter(({ name, failure }) => failure !== (known.get(name)?.failure ?? null));
   const missing = [...known]
-    .filter(([name, { suite }]) => counts.some((file) => file.suite === suite) && !results.some((result) => result.name === name))
+    .filter(([name, { suite }]) => (only === "" || counts.some((file) => file.suite === suite)) && !results.some((result) => result.name === name))
     .map(([name]) => name);
   const lost = counts
     .map(({ file, suite, count }) => ({ file, count, seen: results.filter((result) => result.suite === suite).length }))

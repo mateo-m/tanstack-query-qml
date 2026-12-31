@@ -705,6 +705,37 @@ Item {
             tryVerify(() => countObservers([next]).join() === "0");
         }
 
+        function test_an_error_while_the_subscription_opens_happens_once() {
+            const next = new QueryCore.QueryClient();
+            const query = createTemporaryObject(queries, root, { options: { queryKey: ["a"], enabled: false } });
+            const seen = [];
+
+            next.getQueryCache().subscribe(event => {
+                if (event.type !== "observerAdded") return;
+                seen.push("opened");
+                if (seen.length === 1) throw new Error("stopped");
+            });
+            query.client = next;
+            query.options = { queryKey: ["books"], queryFn: () => { seen.push("asked"); return "books"; } };
+            query.refetch().catch(error => { seen.push(error.message); });
+            wait(100);
+            compare(seen, ["opened", "stopped"]);
+            query.refetch();
+            tryCompare(query, "data", "books");
+        }
+
+        function test_a_save_that_removes_its_component_happens_once() {
+            const saved = [];
+            const mutation = mutations.createObject(root, { options: { mutationFn: value => value } });
+
+            mutation.isPendingChanged.connect(() => mutation.destroy());
+            mutation.options = { mutationFn: value => { saved.push(value); return value; } };
+            mutation.mutate("one");
+            mutation.mutate("two");
+            wait(100);
+            compare(saved, ["one", "two"]);
+        }
+
         function test_own_properties_of_the_app_keep_their_names() {
             const query = createTemporaryObject(named, root, { options: { queryKey: ["books"], queryFn: root.read } });
 
