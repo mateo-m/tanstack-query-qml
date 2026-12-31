@@ -30,6 +30,21 @@ const values: Record<string, () => unknown> = {
   "another error": () => createError("yes"),
   "an error with a code": () => createError("no", { code: 1 }),
   "another code": () => createError("no", { code: 2 }),
+  "another type of error": () => new TypeError("no"),
+  "the name of another type": () => createError("no", { name: "TypeError" }),
+  "a pattern": () => /x/,
+  "another pattern": () => /y/,
+  "a pattern with a flag": () => /x/i,
+  "a number object": () => Object(1),
+  "another number object": () => Object(2),
+  "a text object": () => Object("a"),
+  "another text object": () => Object("b"),
+  "a buffer": () => new Uint8Array([1]).buffer,
+  "another buffer": () => new Uint8Array([2]).buffer,
+  "typed numbers": () => new Uint8Array([1]),
+  "other typed numbers": () => new Uint8Array([2]),
+  "an item and a key": () => Object.assign([17], { name: "Emma" }),
+  "an item and another key": () => Object.assign([17], { name: "Anne" }),
   "a set": () => new Set([1]),
   "another set": () => new Set([2]),
   "a map": () => new Map([["a", 1]]),
@@ -77,6 +92,6 @@ for (const name of ["toEqual", "toStrictEqual", "toMatchObject"] as const) {
 
 test("a failed check counts when nothing waits for it", async () => {
   own(Promise.reject(new Error("no"))).rejects.toThrow("yes").catch(() => undefined);
-  await Bun.sleep(0);
-  expect(takeFailures()).toHaveLength(1);
+  own(Bun.sleep(5)).resolves.toBe(1).catch(() => undefined);
+  expect(await takeFailures()).toHaveLength(2);
 });

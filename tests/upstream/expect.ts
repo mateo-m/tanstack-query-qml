@@ -33,21 +33,28 @@ function isEqual(value: unknown, expected: unknown, mode: Mode, open: [unknown, 
 
   if (value instanceof Date && expected instanceof Date) return Object.is(value.getTime(), expected.getTime());
 
+  if (value instanceof RegExp && expected instanceof RegExp) return String(value) === String(expected);
+
+  // `new Number(1)`, `new String("a")` and `new Boolean(true)`.
+  if (/^\[object (Number|String|Boolean)\]$/.test(readTag(value)) && !Object.is(value.valueOf(), expected.valueOf())) return false;
+
+  if (value instanceof ArrayBuffer && expected instanceof ArrayBuffer) {
+    return compare([...new Uint8Array(value)], [...new Uint8Array(expected)]);
+  }
+
   if (value instanceof Error && expected instanceof Error) {
     if (value.name !== expected.name || value.message !== expected.message || !compare(value.cause, expected.cause)) return false;
   }
 
-  if (mode === "strict" && Object.getPrototypeOf(value) !== Object.getPrototypeOf(expected)) return false;
+  const mustHaveOneType = mode === "strict" || value instanceof Error;
+
+  if (mustHaveOneType && Object.getPrototypeOf(value) !== Object.getPrototypeOf(expected)) return false;
   if (value instanceof Set && expected instanceof Set) return compare([...value], [...expected]);
   if (value instanceof Map && expected instanceof Map) return compare([...value], [...expected]);
 
-  if (Array.isArray(value) && Array.isArray(expected)) {
-    return value.length === expected.length && Array.from(expected).every(
-      (item, index) => compare(value[index], item) && (mode !== "strict" || index in value === index in expected),
-    );
-  }
+  if (Array.isArray(value) && value.length !== expected.length) return false;
 
-  if (mode === "subset") {
+  if (mode === "subset" && !Array.isArray(value)) {
     return readKeys(expected, "strict").every((key) => key in value && compare(value[key], expected[key]));
   }
 
@@ -154,17 +161,20 @@ function runValue(name: CheckName | "toThrow", value: unknown, expected: unknown
   if (isWanted) throw new Error("toThrow: the function did not throw");
 }
 
-const failures: unknown[] = [];
+type Failure = { readonly error: unknown };
+
+const open: Promise<Failure | null>[] = [];
 
 /** A test can forget to wait for a check. Vitest reports its failure also then. */
 function keepFailure(check: Promise<void>) {
-  check.catch((error: unknown) => failures.push(error));
+  open.push(check.then(() => null, (error: unknown) => ({ error })));
 
   return check;
 }
 
-/** The failures of `resolves` and `rejects` since the last call. */
-export const takeFailures = () => failures.splice(0);
+/** Waits for the checks of `resolves` and `rejects` since the last call, and gives their failures. */
+export const takeFailures = async () =>
+  (await Promise.all(open.splice(0))).flatMap((failure) => (failure ? [failure.error] : []));
 
 export const expect = Object.assign(
   (value: unknown): Expectation => ({

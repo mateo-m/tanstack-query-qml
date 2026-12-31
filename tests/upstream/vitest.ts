@@ -59,20 +59,19 @@ export const afterEach = (run: Step) => void getSuite().after.push(run);
 async function runTest({ suites, run }: Test) {
   const last: Step[] = [];
 
-  takeFailures();
+  void takeFailures();
   restoreAllMocks();
 
   try {
     for (const { before } of suites) for (const step of before) await step();
     await run({ onTestFinished: (step) => void last.push(step) });
+    const [failure] = await takeFailures();
+
+    if (failure !== undefined) throw failure;
   } finally {
     for (const { after } of [...suites].reverse()) for (const step of [...after].reverse()) await step();
     for (const step of last) await step();
   }
-
-  const [failure] = takeFailures();
-
-  if (failure !== undefined) throw failure;
 }
 
 export type Result = { readonly name: string; readonly failure: string | null };
