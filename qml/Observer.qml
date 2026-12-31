@@ -18,7 +18,13 @@ QtObject {
     }
 
     function observe() {
-        observer = createObserver(client, options);
+        var asked = { client: client, options: options };
+        var created = createObserver(asked.client, asked.options);
+
+        // The cache tells the app about a new query, and the app can then change these properties.
+        if (client !== asked.client) return;
+        if (options !== asked.options) return observe();
+        observer = created;
         listen();
     }
 
@@ -38,8 +44,9 @@ QtObject {
     function show() {
         var result = observer.getCurrentResult();
 
+        // The functions of the observer are functions of the components, so that the app can call them before this object starts.
         var names = Object.keys(result)
-            .filter(function (name) { return name !== "mutate" && !Object.is(root[name], result[name]); })
+            .filter(function (name) { return !(name in observer) && !Object.is(root[name], result[name]); })
             .sort(function (one, other) { return rank(one, result[one]) - rank(other, result[other]); });
 
         for (var index = 0; index < names.length; index++) {
@@ -51,7 +58,9 @@ QtObject {
 
     onClientChanged: if (subscription) observe()
     onOptionsChanged: {
-        if (!subscription) return;
+        if (!observer) return;
+        // With a subscription, new options can start a request.
+        if (options.subscribed === false) subscription.close();
         observer.setOptions(options);
         listen();
     }

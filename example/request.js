@@ -1,3 +1,5 @@
+.pragma library
+
 // QML has no `fetch`. This function returns a promise for the JSON of an address, and rejects it with an Error.
 function requestJson(address) {
     return new Promise(function (resolve, reject) {
@@ -17,4 +19,8 @@ function requestJson(address) {
         xhr.open("GET", address);
         xhr.send();
     });
+}
+
+function requestBooks(context) {
+    return requestJson(context.queryKey[1]);
 }

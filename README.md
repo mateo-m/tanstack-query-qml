@@ -27,8 +27,8 @@ Text {
         id: books
 
         options: ({
-            queryKey: ["books"],
-            queryFn: () => Request.requestJson("https://example.org/books.json")
+            queryKey: ["books", "https://example.org/books.json"],
+            queryFn: Request.requestBooks
         })
     }
 }

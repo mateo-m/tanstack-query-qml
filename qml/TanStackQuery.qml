@@ -24,10 +24,13 @@ QtObject {
 
             function open(client, observer, listener) {
                 if (current && current.observer === observer) return;
-                close();
+                var last = current;
                 var own = { observer: observer, release: null };
 
                 current = own;
+                if (last && last.release) last.release();
+                // The end of the last subscription can cancel a request, and the app can then choose another client.
+                if (current !== own) return;
                 client.mount();
                 var unsubscribe = observer.subscribe(listener);
 

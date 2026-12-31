@@ -16,7 +16,7 @@ Rectangle {
 
         options: ({
             queryKey: ["books", page.address],
-            queryFn: () => Request.requestJson(page.address),
+            queryFn: Request.requestBooks,
             staleTime: 60 * 1000
         })
     }

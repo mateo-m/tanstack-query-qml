@@ -234,7 +234,7 @@
 
     "update-browserslist-db": ["update-browserslist-db@1.4.1", "", { "dependencies": { "escalade": "^3.2.0", "picocolors": "^1.1.1" }, "peerDependencies": { "browserslist": ">= 4.21.0" }, "bin": { "update-browserslist-db": "cli.js" } }, "sha512-6wmRjs6dnDMdO/Lez70VsBVHFnnKnhH2klppmVds65i3Pf4U93jaxLp789FgG0lJcAdED7bvxPSK5HFDvbMlzQ=="],
 
-    "wiki-check": ["wiki-check@vendor/wiki-check-0.1.0.tgz", { "dependencies": { "typescript": "5.9.3" }, "bin": { "wiki-check": "dist/cli.js" } }, "sha512-q06KVmBYuiTkgrolf512bJQoD6tuABeu9K05f4ILG2f5gNucO1hXrsY8YWJrLIH40O47yteUAnSIj0BmeW1nuQ=="],
+    "wiki-check": ["wiki-check@vendor/wiki-check-0.1.0.tgz", { "dependencies": { "typescript": "5.9.3" }, "bin": { "wiki-check": "dist/cli.js" } }, "sha512-CzSyIsoiKwFDRjlJtbh6PXc1vQUqj0hNNLH0DG9o2FLrAHetz3SP27uplBNiZmMFHiiecsVs6rVcVNz0quAAug=="],
 
     "yallist": ["yallist@3.1.1", "", {}, "sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g=="],
   }

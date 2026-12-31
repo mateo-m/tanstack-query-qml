@@ -12,7 +12,6 @@ Observer {
     property bool isPaused: false
     property bool isPending: false
     property bool isSuccess: false
-    property var reset
     property string status: "idle"
     property real submittedAt: 0
     property var variables
@@ -24,6 +23,11 @@ Observer {
         start();
 
         return observer.mutate(variables, options);
+    }
+
+    function reset() {
+        start();
+        observer.reset();
     }
 
     createObserver: function (client, options) { return new QueryCore.MutationObserver(client, options); }

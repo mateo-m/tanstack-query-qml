@@ -28,6 +28,8 @@ const server = Bun.serve({
 
     if (pathname === "/books.json") return Response.json([{ title: "Emma" }, { title: "Persuasion" }]);
 
+    if (pathname.startsWith("/title/")) return Response.json([{ title: pathname.slice(7) }]);
+
     const file = Bun.file(join(root, pathname));
     const isPublic = /^\/(tests\/remote|tanstack-query)\/[\w.-]+$/.test(pathname);
 

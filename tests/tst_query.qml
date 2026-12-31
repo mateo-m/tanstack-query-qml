@@ -56,6 +56,33 @@ Item {
         }
     }
 
+    Component {
+        id: early
+
+        Item {
+            property var query: query
+            property var list: list
+            property var mutation: mutation
+            property bool isAnswered: false
+
+            Component.onCompleted: {
+                query.refetch().then(result => isAnswered = result.data === "ready");
+                list.fetchNextPage();
+                mutation.reset();
+            }
+
+            Query { id: query; options: ({ queryKey: ["one"], queryFn: () => "ready", enabled: false }) }
+
+            InfiniteQuery {
+                id: list
+
+                options: ({ queryKey: ["list"], queryFn: context => context.pageParam, enabled: false, initialPageParam: 1, getNextPageParam: page => page + 1, getPreviousPageParam: page => page - 1 })
+            }
+
+            Mutation { id: mutation; options: ({ mutationFn: name => Promise.resolve(name) }) }
+        }
+    }
+
     TestCase {
         name: "Query"
 
@@ -260,18 +287,92 @@ Item {
             tryCompare(item.mutation, "data", "Emma");
         }
 
+        function test_functions_while_the_app_starts() {
+            const item = createTemporaryObject(early, root);
+
+            tryCompare(item, "isAnswered", true);
+            compare(item.query.data, "ready");
+            tryVerify(() => item.list.isSuccess);
+            compare(item.list.data.pages, [1]);
+            verify(item.mutation.isIdle);
+        }
+
+        function countObservers(clients) {
+            return clients.map(client => client.getQueryCache().getAll().reduce((sum, query) => sum + query.getObserversCount(), 0));
+        }
+
+        function test_new_client_while_a_request_is_cancelled() {
+            const clients = [new QueryCore.QueryClient(), new QueryCore.QueryClient(), new QueryCore.QueryClient()];
+
+            const query = createTemporaryObject(queries, root, { client: clients[0], options: { queryKey: ["a"], queryFn: context => new Promise(() => {
+                if (context.client === clients[0]) context.signal.addEventListener("abort", () => query.client = clients[2]);
+            }) } });
+
+            query.client = clients[1];
+            compare(countObservers(clients), [0, 0, 1]);
+            clients[2].setQueryData(["a"], { name: "c" });
+            tryCompare(query, "shown", "c");
+            query.destroy();
+            tryVerify(() => countObservers(clients).join() === "0,0,0");
+        }
+
+        function test_new_client_while_the_cache_gets_a_query() {
+            const clients = [new QueryCore.QueryClient(), new QueryCore.QueryClient()];
+            const query = createTemporaryObject(queries, root, { client: clients[0], options: { queryKey: ["a"], enabled: false } });
+
+            clients[0].setQueryData(["b"], { name: "right" });
+            clients[1].setQueryData(["b"], { name: "wrong" });
+            const stop = clients[1].getQueryCache().subscribe(event => { if (event.type === "added") query.client = clients[0]; });
+
+            query.client = clients[1];
+            stop();
+            query.options = { queryKey: ["b"], enabled: false };
+            compare(query.shown, "right");
+            compare(countObservers(clients), [1, 0]);
+        }
+
+        function test_new_options_while_the_cache_gets_a_query() {
+            const query = createTemporaryObject(queries, root, { options: { queryKey: ["a"], enabled: false } });
+            const client = new QueryCore.QueryClient();
+
+            client.setQueryData(["b"], { name: "b" });
+            const stop = client.getQueryCache().subscribe(event => { if (event.query.queryHash === "[\"a\"]") query.options = { queryKey: ["b"], enabled: false }; });
+
+            query.client = client;
+            stop();
+            compare(query.shown, "b");
+            compare(countObservers([client, TanStackQuery.client]), [1, 0]);
+        }
+
+        function test_options_without_a_subscription_ask_nothing_data() { return [{ tag: "same key", name: "a" }, { tag: "new key", name: "b" }]; }
+
+        function test_options_without_a_subscription_ask_nothing(row) {
+            const query = ask({ queryKey: ["a"], enabled: false });
+
+            query.options = { queryKey: [row.name], queryFn: root.read, subscribed: false };
+            wait(20);
+            compare(root.calls, 0);
+        }
+
+        // Qt 6 does not write `-0` over `0` in a property.
+        function test_complete_result_keeps_minus_zero() {
+            const query = ask({ queryKey: ["a"], initialData: 0, structuralSharing: false, enabled: false });
+
+            TanStackQuery.client.setQueryData(["a"], -1 / Infinity);
+            compare(1 / query.observer.getCurrentResult().data, -Infinity);
+        }
+
         function test_new_client_in_a_handler() {
             const clients = [new QueryCore.QueryClient(), new QueryCore.QueryClient({ defaultOptions: { queries: { staleTime: 60000 } } })];
-            const countObservers = () => clients.map(client => client.getQueryCache().getAll().reduce((sum, query) => sum + query.getObserversCount(), 0));
 
             clients[1].setQueryData(["a"], "b");
             const query = switchers.createObject(root, { client: clients[0], next: clients[1], options: { queryKey: ["a"], queryFn: () => new Promise(() => {}) } });
 
-            compare(countObservers(), [0, 1]);
+            compare(countObservers(clients), [0, 1]);
             compare(query.data, "b");
             checkResult(query);
             query.destroy();
-            tryVerify(() => countObservers().join() === "0,0");
+            tryVerify(() => countObservers(clients).join() === "0,0");
         }
 
         function test_not_subscribed() {
