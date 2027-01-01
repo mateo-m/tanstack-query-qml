@@ -5,7 +5,7 @@ node_modules/
 *.zip
 !vendor/*.tgz
 .wiki/
-.wiki-examples/
+.wiki-check-*
 tools/__pycache__/
 tests/server.js
 tests/upstream/.query/
