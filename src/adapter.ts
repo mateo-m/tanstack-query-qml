@@ -22,9 +22,10 @@ type Client = { readonly mount: () => void; readonly unmount: () => void };
 type Component = {
   readonly client: Client;
   readonly options: Options;
-  readonly observerType: new (client: Client, options: Options) => Observer;
   observer: Observer;
 } & Result;
+
+type ObserverType = new (client: Client, options: Options) => Observer;
 
 /** The QML object that knows when Qt deletes the component. `owner` is then null. */
 type Link = { readonly owner: Component | null; since: number; readonly applyLater: () => void };
@@ -43,9 +44,9 @@ type Call = {
  */
 export class Adapter {
   private readonly link: Link;
+  private readonly Type: ObserverType;
   private client: Client | undefined;
   private options: Options | undefined;
-  private observerType: Component["observerType"] | undefined;
   private applied: { readonly client?: Client; readonly options?: Options } = {};
   private observer: Observer | null = null;
   private release: (() => void) | null = null;
@@ -56,8 +57,9 @@ export class Adapter {
   /** The calls of the app that wait for a change, in their order. */
   private readonly calls: Call[] = [];
 
-  constructor(link: Link) {
+  constructor(link: Link, Type: ObserverType) {
     this.link = link;
+    this.Type = Type;
   }
 
   start() {
@@ -74,12 +76,21 @@ export class Adapter {
 
   /** QML changes `client` and `options` one after the other, so a call in the middle of a change waits until the app is done, and then uses the new values. */
   call(name: string, args: readonly unknown[]) {
-    if (this.calls.length === 0 && !this.isApplying && !this.isChanged()) return this.run(name, args);
+    if (this.calls.length > 0 || this.isApplying || this.isChanged()) {
+      return new Promise((resolve, reject) => {
+        this.calls.push({ name, args, resolve, reject });
+        if (this.calls.length === 1) this.runCallsLater();
+      });
+    }
 
-    return new Promise((resolve, reject) => {
-      this.calls.push({ name, args, resolve, reject });
-      if (this.calls.length === 1) this.runCallsLater();
-    });
+    // The list has the call while it runs, so a call that it causes comes after it.
+    this.calls.push({ name, args, resolve: noop, reject: noop });
+    try {
+      return this.run(name, args);
+    } finally {
+      this.calls.shift();
+      if (this.calls.length > 0) this.runCallsLater();
+    }
   }
 
   /** As in the adapters of TanStack Query, only `mutateAsync` gives the error to its caller. */
@@ -100,7 +111,6 @@ export class Adapter {
     const last = this.applied;
     const client = this.client as Client;
     const options = this.options as Options;
-    const Type = this.observerType as Component["observerType"];
     const isListening = options.subscribed !== false;
     let isDone = false;
 
@@ -110,7 +120,7 @@ export class Adapter {
       // With a subscription, new options can start a request.
       if (last.client !== client || !isListening) this.close();
       if (this.observer && last.client === client) this.observer.setOptions(options);
-      else this.observer = new Type(client, options);
+      else this.observer = new this.Type(client, options);
       if (this.link.owner) this.link.owner.observer = this.observer;
       if (this.link.owner && isListening) this.open(client, this.observer);
       isDone = true;
@@ -159,7 +169,6 @@ export class Adapter {
     if (!owner) return;
     this.client = owner.client;
     this.options = owner.options;
-    this.observerType = owner.observerType;
   }
 
   private isChanged() {

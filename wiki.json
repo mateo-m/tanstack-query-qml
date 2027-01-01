@@ -22,7 +22,7 @@
     "TanStackQuery.link",
     "TanStackQuery.createAdapter",
     "TanStackQuery.readVisibility",
-    "Observer.observerType",
+    "Internals",
     "Observer.internals"
   ],
   "external": {

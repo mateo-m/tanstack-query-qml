@@ -2,6 +2,8 @@ import QtQuick 2.15
 import "query-core.mjs" as QueryCore
 
 Observer {
+    id: mutation
+
     property var context
     property var data
     property var error: null
@@ -22,5 +24,8 @@ Observer {
 
     function reset() { internals.getAdapter().call("reset", []); }
 
-    observerType: QueryCore.MutationObserver
+    internals: Internals {
+        owner: mutation
+        observerType: QueryCore.MutationObserver
+    }
 }

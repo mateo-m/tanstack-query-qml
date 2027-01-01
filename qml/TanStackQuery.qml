@@ -64,10 +64,10 @@ QtObject {
     }
 
     // Qt 6.12 stops the app when a file gives a singleton to `createObject` by the name of its type.
-    function createAdapter(owner) {
+    function createAdapter(owner, observerType) {
         var link = root.link.createObject(root, { owner: owner });
 
-        link.adapter = new QueryCore.Adapter(link);
+        link.adapter = new QueryCore.Adapter(link, observerType);
 
         return link.adapter;
     }

@@ -2,6 +2,8 @@ import QtQuick 2.15
 import "query-core.mjs" as QueryCore
 
 Query {
+    id: infiniteQuery
+
     property bool hasNextPage: false
     property bool hasPreviousPage: false
     property bool isFetchNextPageError: false
@@ -13,5 +15,8 @@ Query {
 
     function fetchPreviousPage(options) { return internals.getAdapter().call("fetchPreviousPage", [options]); }
 
-    observerType: QueryCore.InfiniteQueryObserver
+    internals: Internals {
+        owner: infiniteQuery
+        observerType: QueryCore.InfiniteQueryObserver
+    }
 }

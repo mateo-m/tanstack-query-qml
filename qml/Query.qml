@@ -2,6 +2,8 @@ import QtQuick 2.15
 import "query-core.mjs" as QueryCore
 
 Observer {
+    id: query
+
     property var data
     property real dataUpdatedAt: 0
     property var error: null
@@ -30,5 +32,8 @@ Observer {
 
     function refetch(options) { return internals.getAdapter().call("refetch", [options]); }
 
-    observerType: QueryCore.QueryObserver
+    internals: Internals {
+        owner: query
+        observerType: QueryCore.QueryObserver
+    }
 }

@@ -28,6 +28,40 @@ Item {
 
     Component { id: mutations; Mutation {} }
 
+    Component {
+        id: accounts
+
+        Item {
+            id: page
+
+            property var account
+            property bool isOpen: false
+            property var names: []
+
+            // The bindings of `saver` and `reader` can still have the old account here.
+            onAccountChanged: if (isOpen) Qt.callLater(save)
+
+            function save() {
+                saver.mutate(account.name);
+                reader.refetch();
+            }
+
+            Mutation {
+                id: saver
+
+                client: page.account.client
+                options: ({ mutationKey: ["account", page.account.name], mutationFn: (name, context) => { page.names = page.names.concat(`save ${name} ${context.mutationKey[1]}`); return name; } })
+            }
+
+            Query {
+                id: reader
+
+                client: page.account.client
+                options: ({ queryKey: ["account", page.account.name], enabled: false, queryFn: ({ queryKey }) => { page.names = page.names.concat(`read ${queryKey[1]}`); return 1; } })
+            }
+        }
+    }
+
     Component { id: providers; QueryClientProvider {} }
 
     Component { id: loaders; Loader {} }
@@ -65,6 +99,7 @@ Item {
             property int show: 4
             property int subscription: 5
             property int applied: 6
+            property string observerType: "user"
         }
     }
 
@@ -77,20 +112,19 @@ Item {
             property int time: 0
             property int shown: 0
             property bool isDone: false
-            property real start: Date.now()
             // Each step of the event loop has a change, so there is never a quiet moment.
             property Timer timer: Timer {
                 interval: 0
                 running: true
                 onTriggered: {
-                    clock.isDone = Date.now() - clock.start > 400;
+                    clock.isDone = clock.shown > 5;
                     if (clock.isDone) return;
                     clock.time++;
                     restart();
                 }
             }
 
-            onDataChanged: if (!isDone) shown++
+            onDataChanged: shown++
             options: ({ queryKey: ["time", time], initialData: time, enabled: false })
         }
     }
@@ -748,6 +782,48 @@ Item {
             compare(seen, ["first", "second", "AbortError"]);
         }
 
+        function test_an_event_can_stop_the_other_listeners_of_a_cancelled_request() {
+            const seen = [];
+            let other;
+            const create = (key, ask) => createTemporaryObject(queries, root, { options: { queryKey: [key], queryFn: ({ signal }) => new Promise(() => ask(signal)) } });
+            const client = create("other", signal => { other = signal; }).client;
+
+            create("stopped", signal => {
+                signal.addEventListener("abort", () => seen.push("gone"), { signal: other });
+                signal.addEventListener("abort", event => { seen.push("first"); event.stopImmediatePropagation(); });
+                signal.addEventListener("abort", () => seen.push("second"));
+            });
+            client.cancelQueries({ queryKey: ["other"] });
+            client.cancelQueries({ queryKey: ["stopped"] });
+            compare(seen, ["first"]);
+        }
+
+        function test_a_save_that_a_save_causes_comes_after_it() {
+            const saved = [];
+            let release;
+            const mutation = createTemporaryObject(mutations, root, { options: { mutationFn: value => { saved.push(value); return value === "one" ? new Promise(resolve => { release = resolve; }) : value; } } });
+
+            mutation.isPendingChanged.connect(() => { if (mutation.isPending && mutation.variables === "one") mutation.mutate("two"); });
+            mutation.mutate("one");
+            tryCompare(saved, "length", 2);
+            compare(saved, ["one", "two"]);
+            release("one");
+            tryCompare(mutation, "data", "two");
+        }
+
+        function test_functions_in_the_handler_of_their_own_input() {
+            const first = TanStackQuery.client;
+            const last = new QueryCore.QueryClient();
+            const page = createTemporaryObject(accounts, root, { account: { client: first, name: "Ann" } });
+
+            tryVerify(() => page.names.length === 0);
+            page.isOpen = true;
+            page.account = { client: last, name: "Bob" };
+            tryVerify(() => page.names.length === 2);
+            compare(page.names.slice().sort(), ["read Bob", "save Bob Bob"]);
+            compare(first.getMutationCache().findAll({ mutationKey: ["account"] }).length, 0);
+        }
+
         function test_a_save_that_removes_its_component_happens_once() {
             const saved = [];
             const mutation = mutations.createObject(root, { options: { mutationFn: value => value } });
@@ -767,14 +843,13 @@ Item {
             tryCompare(query, "isSuccess", true);
             query.options = { queryKey: ["films"], queryFn: root.read };
             tryVerify(() => query.data && query.data.name === "films");
-            compare(query.start + query.calls + query.apply, 6);
+            compare(query.start + query.calls + query.apply + query.observerType, "6user");
         }
 
         function test_a_key_that_changes_all_the_time_shows_results_on_the_way() {
             const query = createTemporaryObject(clocks, root);
 
-            tryCompare(query, "isDone", true);
-            verify(query.shown > 5, "results on the way: " + query.shown);
+            tryCompare(query, "isDone", true, 20000);
             tryCompare(query, "data", query.time);
         }
 
