@@ -90,6 +90,30 @@ Item {
                 pages.item.mutate("two");
             }
 
+            // Two calls wait, and the library calls the app again while this component already goes away.
+            function leaveBeforeTheLastChange() {
+                const middle = new QueryCore.QueryClient();
+                const last = new QueryCore.QueryClient();
+                const stop = middle.getMutationCache().subscribe(event => {
+                    if (event.type !== "observerOptionsUpdated") return;
+                    stop();
+                    pages.item.client = last;
+                    pages.item.options = { mutationKey: [30], mutationFn: root.save };
+                });
+
+                pages.item.client = middle;
+                pages.item.options = { mutationKey: [29], mutationFn: root.save };
+                pages.item.mutate("one");
+                pages.item.mutate("two");
+                pages.active = false;
+            }
+
+            function saveForAShortTime() {
+                pages.item.options = { mutationKey: ["short"], mutationFn: root.save, gcTime: 10 };
+                pages.item.mutate("one");
+                pages.active = false;
+            }
+
             function saveAndForget() {
                 const mutation = pages.sourceComponent.createObject(null);
 
@@ -122,6 +146,8 @@ Item {
             root.late.saveAndLeave();
             root.middle.leaveInTheMiddle();
             root.middle.saveAndForget();
+            forms.createObject(root).leaveBeforeTheLastChange();
+            forms.createObject(root).saveForAShortTime();
             gc();
             const query = promises.createObject(root);
             query.promise.then(value => { root.promised = value; });
@@ -149,6 +175,15 @@ Item {
 
         function test_saves_of_a_page_that_goes_away_in_the_middle_of_a_change() {
             compare(root.saved.filter(text => text.startsWith("10 ")), ["10 one", "10 two"]);
+        }
+
+        function test_saves_use_the_last_client_and_options() {
+            compare(root.saved.filter(text => /^(29|30) /.test(text)), ["30 one", "30 two"]);
+        }
+
+        function test_the_cache_forgets_a_save_of_a_page_that_went_away() {
+            verify(root.saved.includes("short one"));
+            tryVerify(() => TanStackQuery.client.getMutationCache().find({ mutationKey: ["short"] }) === undefined);
         }
 
         function test_save_of_a_component_that_nobody_holds() {

@@ -73,6 +73,9 @@ const runs = [
   ...(QT6_PYTHON ? [{ name: "Qt 6", command: [QT6_PYTHON, join(root, "tools/qmltestrunner6.py")] }] : []),
 ];
 
+// With `files` from a folder, a file that is not there would be no problem. This number belongs to the version in package.json.
+const TOTAL = 507;
+
 const known = new Map(Object.entries(differences as Record<string, { suite: string; reason: string; failure: string }>));
 
 async function check({ name, command }: (typeof runs)[number]) {
@@ -96,15 +99,17 @@ async function check({ name, command }: (typeof runs)[number]) {
   const lost = counts
     .map(({ file, suite, count }) => ({ file, count, seen: results.filter((result) => result.suite === suite).length }))
     .filter(({ count, seen }) => count !== seen);
+  const isShort = only === "" && results.length !== TOTAL;
   const passed = results.filter(({ failure }) => failure === null).length;
 
   console.log(`${name}: ${passed} of ${results.length} tests of TanStack Query ${version} pass`);
   for (const result of wrong) console.log(`- ${result.name}\n    ${result.failure ?? "passes now, so remove it from differences.json"}`);
   for (const test of missing) console.log(`- ${test}\n    did not run`);
+  if (isShort) console.log(`- ${TOTAL - results.length} of the ${TOTAL} tests did not run`);
   for (const { file, count, seen } of lost) console.log(`- ${file}\n    ${seen} of its ${count} tests ran`);
   if (code !== 0) console.log(output.replace(/^.*RESULT .*$\n/gm, "").slice(-6000));
 
-  return code === 0 && results.length > 0 && wrong.length === 0 && missing.length === 0 && lost.length === 0;
+  return code === 0 && results.length > 0 && wrong.length === 0 && missing.length === 0 && lost.length === 0 && !isShort;
 }
 
 const isGood = (await Promise.all(runs.map(check))).every(Boolean);

@@ -673,10 +673,13 @@ Item {
         function test_works_again_after_an_error_in_the_middle_of_a_change() {
             const next = createNamedClient("new");
             const seen = [];
-            const query = ask({ queryKey: ["a"], queryFn: context => new Promise(() => {
-                context.signal.addEventListener("abort", () => { throw new Error("stopped"); });
-            }) });
+            const query = ask({ queryKey: ["a"], queryFn: () => "a" });
             const options = { queryKey: ["b"], enabled: false, queryFn: context => { seen.push(context.client.name); return "b"; } };
+            const stop = query.client.getQueryCache().subscribe(event => {
+                if (event.type !== "observerRemoved") return;
+                stop();
+                throw new Error("stopped");
+            });
             let message = "";
 
             query.client = next;
@@ -821,6 +824,40 @@ Item {
                 state: { status: "pending", fetchStatus: "fetching", dataUpdatedAt: 0, data: undefined, dataUpdateCount: 0, error: null, errorUpdateCount: 0, errorUpdatedAt: 0, fetchFailureCount: 0, fetchFailureReason: null, fetchMeta: null, isInvalidated: false }
             }] });
             compare(TanStackQuery.client.getQueryData(["a"]), "ready");
+        }
+
+        function test_first_request_by_hand_with_a_promise() {
+            const options = { queryKey: ["by hand"], queryFn: () => "Emma", experimental_prefetchInRender: true };
+            const query = ask(Object.assign({ enabled: false }, options));
+            const answers = [];
+
+            query.promise.then(value => answers.push(value));
+            query.refetch({ throwOnError: true }).then(result => answers.push(result.status), error => answers.push(String(error)));
+            tryCompare(answers, "length", 2);
+            compare(answers.sort(), ["Emma", "success"]);
+
+            const peer = ask(Object.assign({}, options, { queryKey: ["peer"], enabled: false }));
+            const other = ask(Object.assign({}, options, { queryKey: ["peer"] }));
+
+            tryCompare(other, "data", "Emma");
+            tryCompare(peer, "data", "Emma");
+        }
+
+        function test_event_of_a_canceled_request() {
+            const seen = [];
+            const query = ask({
+                queryKey: ["canceled"],
+                queryFn: ({ signal }) => new Promise((resolve, reject) => {
+                    signal.addEventListener("abort", event => {
+                        seen.push(event.target.reason.name);
+                        reject(event.target.reason);
+                    });
+                    signal.addEventListener("abort", () => seen.push("cleanup"));
+                })
+            });
+
+            query.client.cancelQueries({ queryKey: ["canceled"] });
+            compare(seen, ["AbortError", "cleanup"]);
         }
 
         function test_provider_sets_the_client() {

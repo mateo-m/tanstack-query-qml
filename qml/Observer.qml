@@ -64,7 +64,8 @@ QtObject {
                 try {
                     start();
                     // The app changed something again in the middle of the change.
-                    if (isChanged() && !isLeaving) {
+                    if (isChanged()) {
+                        if (isLeaving) continue;
                         runCallsLater();
                         return;
                     }
@@ -126,8 +127,10 @@ QtObject {
         // As in the adapter for React, `promise` of a query gets its result also when the component is gone.
         function finishPromise(asked) {
             var update = function () { asked.updateResult(); };
+            var query = asked.getCurrentQuery();
 
-            asked.getCurrentQuery().promise.then(update, update);
+            // The library calls this before the query has its promise.
+            Promise.resolve().then(function () { if (query.promise) query.promise.then(update, update); });
         }
 
         function show() {

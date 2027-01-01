@@ -19,7 +19,16 @@ Observer {
     // As in the adapters of TanStack Query, only `mutateAsync` gives the error to its caller.
     function mutate(variables, options) { mutateAsync(variables, options).catch(QueryCore.noop); }
 
-    function mutateAsync(variables, options) { return internals.call(function (observer) { return observer.mutate(variables, options); }); }
+    function mutateAsync(variables, options) {
+        return internals.call(function (observer) {
+            var answer = observer.mutate(variables, options);
+
+            // This component is gone. The cache keeps a mutation as long as it has an observer.
+            if (!observer.hasListeners()) observer.reset();
+
+            return answer;
+        });
+    }
 
     function reset() { internals.call(function (observer) { observer.reset(); }); }
 
