@@ -7,10 +7,14 @@
   "ignore": [
     "tests",
     "example",
-    "tools",
+    "tools/qmltestrunner*.py",
+    "tools/run-qml-tests.ts",
     "vendor",
     "tsconfig.json",
-    "package.json#devDependencies"
+    "package.json#devDependencies.\"@types/bun\"",
+    "package.json#devDependencies.\"@vitest/expect\"",
+    "package.json#devDependencies.typescript",
+    "package.json#devDependencies.wiki-check"
   ],
   "internal": [
     "TanStackQuery.mounted",

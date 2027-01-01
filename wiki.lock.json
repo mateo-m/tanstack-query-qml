@@ -1,5 +1,5 @@
 {
- "wiki": "a43b1af7db63747605868a32d4fee9edc01755ab",
+ "wiki": "c09386851afaccc7deee1b55f1f6413ff790d594",
  "files": {
   ".github/actions/check/action.yml": "d89ae93692be",
   ".github/workflows/ci.yml": "ee80cf35a883",
@@ -17,7 +17,8 @@
   "qml/qmldir": "",
   "src/adapter.ts": "fd831c2ccc64",
   "src/query-core.ts": "9834cf98e6c5",
-  "wiki.json": "867074169b0b"
+  "tools/build.ts": "7760dc3815b8",
+  "wiki.json": "1cb7fbf1e0a5"
  },
  "sections": {
   "Components": {
@@ -26,8 +27,11 @@
     "qml/InfiniteQuery.qml": "a5dac7be116e",
     "qml/Mutation.qml": "be1726180dd4",
     "qml/Observer.qml": "32da1090e85b",
+    "qml/Observer.qml#Component.onCompleted": "501f522729b2",
     "qml/Observer.qml#client": "2dd64f2446c3",
     "qml/Observer.qml#observer": "c1fb0a9eff30",
+    "qml/Observer.qml#onClientChanged": "958ec4eea41f",
+    "qml/Observer.qml#onOptionsChanged": "06d24ad42b61",
     "qml/Observer.qml#options": "6e2a7dd68219",
     "qml/Query.qml": "316e5279019c",
     "qml/TanStackQuery.qml#client": "513c7f0488a1",
@@ -64,12 +68,14 @@
     "qml/InfiniteQuery.qml#isFetchPreviousPageError": "3691f588fd6c",
     "qml/InfiniteQuery.qml#isFetchingNextPage": "2fd1480b4a0d",
     "qml/InfiniteQuery.qml#isFetchingPreviousPage": "6f7c1e429dcc",
+    "qml/Internals.qml#getAdapter": "2f1e92fbcd08",
     "qml/Query.qml": "316e5279019c"
    }
   },
   "Components#mutation": {
    "text": "e56be4f849e3",
    "code": {
+    "qml/Internals.qml#getAdapter": "2f1e92fbcd08",
     "qml/Mutation.qml": "be1726180dd4",
     "qml/Mutation.qml#context": "dfcd96fec014",
     "qml/Mutation.qml#data": "43c4c093ff52",
@@ -90,12 +96,14 @@
     "qml/Mutation.qml#status": "72b1298ed9b6",
     "qml/Mutation.qml#submittedAt": "634df7964704",
     "qml/Mutation.qml#variables": "cc9f44ce32af",
+    "qml/Observer.qml#internals": "1c673b6ddfaf",
     "qml/Query.qml#status": "5d5d268ec6ad"
    }
   },
   "Components#query": {
    "text": "369831b56e4d",
    "code": {
+    "qml/Internals.qml#getAdapter": "2f1e92fbcd08",
     "qml/Observer.qml": "32da1090e85b",
     "qml/Observer.qml#Component.onCompleted": "501f522729b2",
     "qml/Observer.qml#client": "2dd64f2446c3",
@@ -186,11 +194,37 @@
    "code": {
     "qml/Query.qml": "316e5279019c",
     "qml/TanStackQuery.qml": "e1a1d9c6450c",
-    "qml/TanStackQuery.qml#client": "513c7f0488a1"
+    "qml/TanStackQuery.qml#Component.onCompleted": "e3ff9b166513",
+    "qml/TanStackQuery.qml#application": "4ba6917d7b10",
+    "qml/TanStackQuery.qml#application.onStateChanged": "4d39bb2da41d",
+    "qml/TanStackQuery.qml#application.target": "91828c44032f",
+    "qml/TanStackQuery.qml#client": "513c7f0488a1",
+    "qml/TanStackQuery.qml#createAdapter": "d45898a7a1c2",
+    "qml/TanStackQuery.qml#link": "8b70be68cb63",
+    "qml/TanStackQuery.qml#link.QtObject": "7936336e4c97",
+    "qml/TanStackQuery.qml#link.QtObject.adapter": "764cdf4a85db",
+    "qml/TanStackQuery.qml#link.QtObject.applyLater": "ff7ad56bb8b3",
+    "qml/TanStackQuery.qml#link.QtObject.later": "ec713437dcf1",
+    "qml/TanStackQuery.qml#link.QtObject.later.interval": "e0ef12abe344",
+    "qml/TanStackQuery.qml#link.QtObject.later.onTriggered": "4390a1e83993",
+    "qml/TanStackQuery.qml#link.QtObject.onOwnerChanged": "70d7f1bc6903",
+    "qml/TanStackQuery.qml#link.QtObject.owner": "28d2454f22dd",
+    "qml/TanStackQuery.qml#link.QtObject.since": "cd5bfe848859",
+    "qml/TanStackQuery.qml#mount": "867d7ffd38d6",
+    "qml/TanStackQuery.qml#mounted": "f530fff7828f",
+    "qml/TanStackQuery.qml#onClientChanged": "89e68076f0d9",
+    "qml/TanStackQuery.qml#readVisibility": "e398d50db53f",
+    "qml/TanStackQuery.qml#stopTimer": "20e60f90d797",
+    "qml/TanStackQuery.qml#timer": "401ebe7fc8bf",
+    "qml/TanStackQuery.qml#timer.Timer": "d768cf340746",
+    "qml/TanStackQuery.qml#timer.Timer.handle": "1002d581547f",
+    "qml/TanStackQuery.qml#timer.Timer.onTriggered": "dce4a8eac490",
+    "qml/TanStackQuery.qml#timer.Timer.running": "cf1967d5f016",
+    "qml/TanStackQuery.qml#timers": "4c4c23c1eb81"
    }
   },
   "Development": {
-   "text": "8d1b5d8aba6c",
+   "text": "19bbd299a2d7",
    "code": {
     ".github/actions/check/action.yml#description": "b28b96ab8529",
     ".github/actions/check/action.yml#name": "e44d0965da9c",
@@ -208,6 +242,9 @@
     ".github/workflows/release.yml#on.push": "fbb5eebf4e73",
     ".github/workflows/release.yml#permissions.contents": "c8c1a97c9de8",
     "package.json#description": "872f1e4f7b77",
+    "package.json#devDependencies.\"@tanstack/query-core\"": "13392bc280f7",
+    "package.json#devDependencies.esbuild": "0098c91dbda7",
+    "package.json#devDependencies.qml-modern-js": "8e6c736ef120",
     "package.json#exports.\"./tanstack-query/*\"": "3ad44a33e67a",
     "package.json#files": "7b519fe7c122",
     "package.json#license": "f3ed1058da7e",
@@ -221,7 +258,11 @@
     "package.json#scripts.wiki": "ddaee9b7b64e",
     "package.json#type": "3bb8ad4c4ccb",
     "package.json#version": "",
-    "src/query-core.ts": "a787b06b24cd"
+    "src/query-core.ts": "a787b06b24cd",
+    "tools/build.ts": "58da7bcb36ac",
+    "tools/build.ts#code": "7790731ef43f",
+    "tools/build.ts#folder": "dbdb21723375",
+    "tools/build.ts#root": "bc85eabc02c9"
    }
   },
   "Development#a-new-version-of-tanstack-query": {
@@ -314,7 +355,7 @@
    }
   },
   "Differences#in-the-app": {
-   "text": "fb331aa95dd1",
+   "text": "f31ac1fc333f",
    "code": {
     "qml/TanStackQuery.qml": "e1a1d9c6450c",
     "qml/TanStackQuery.qml#Component.onCompleted": "e3ff9b166513",
@@ -347,7 +388,11 @@
     "src/query-core.ts": "a787b06b24cd",
     "src/query-core.ts#Adapter": "5663f5ef99d0",
     "src/query-core.ts#fireHostTimer": "5229648de607",
-    "src/query-core.ts#installHostTimers": "42d04ea1d895"
+    "src/query-core.ts#installHostTimers": "42d04ea1d895",
+    "tools/build.ts": "58da7bcb36ac",
+    "tools/build.ts#code": "7790731ef43f",
+    "tools/build.ts#folder": "dbdb21723375",
+    "tools/build.ts#root": "bc85eabc02c9"
    }
   },
   "Differences#in-your-code": {
@@ -457,6 +502,9 @@
    "text": "b46d42bc4ec1",
    "code": {
     "package.json#description": "872f1e4f7b77",
+    "package.json#devDependencies.\"@tanstack/query-core\"": "13392bc280f7",
+    "package.json#devDependencies.esbuild": "0098c91dbda7",
+    "package.json#devDependencies.qml-modern-js": "8e6c736ef120",
     "package.json#exports.\"./tanstack-query/*\"": "3ad44a33e67a",
     "package.json#files": "7b519fe7c122",
     "package.json#license": "f3ed1058da7e",
@@ -494,11 +542,13 @@
   "Getting-started#4-change-something-on-the-server": {
    "text": "145ccbbb674b",
    "code": {
+    "qml/Internals.qml#getAdapter": "2f1e92fbcd08",
     "qml/Mutation.qml": "be1726180dd4",
     "qml/Mutation.qml#context": "dfcd96fec014",
     "qml/Mutation.qml#data": "43c4c093ff52",
     "qml/Mutation.qml#isPending": "3a5d89d923d2",
-    "qml/Mutation.qml#mutate": "3c54c37fab63"
+    "qml/Mutation.qml#mutate": "3c54c37fab63",
+    "qml/Observer.qml#internals": "1c673b6ddfaf"
    }
   },
   "Home": {
