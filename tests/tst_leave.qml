@@ -16,11 +16,62 @@ Item {
     property var middle: forms.createObject(root, { book: 10 })
     property var promised: null
     property var finish: null
+    property var inTheMiddle: null
 
     function save(value, context) {
         saved.push(context.mutationKey[0] + " " + value);
+        if (context.mutationKey[0] === 10) inTheMiddle = context.client;
 
         return value;
+    }
+
+    // Opens a page, and `run` uses it. An object with `leave` removes the page.
+    function open(component, run) {
+        const loader = loaders.createObject(root, { sourceComponent: component });
+
+        loader.item.leave = () => { loader.active = false; };
+        run(loader.item);
+    }
+
+    function saveAll(key, mutation) {
+        for (const value of ["one", "two", "three"]) {
+            mutation.mutateAsync(value).then(answer => root.answers.push(key + " " + answer), error => root.answers.push(key + " " + error));
+        }
+    }
+
+    Component { id: loaders; Loader {} }
+
+    Component {
+        id: leavesWhilePending
+
+        Mutation {
+            property var leave
+
+            options: ({ mutationKey: ["pending"], mutationFn: root.save })
+            onIsPendingChanged: if (isPending) leave()
+        }
+    }
+
+    Component {
+        id: leavesAfterSuccess
+
+        Mutation {
+            property var leave
+
+            options: ({ mutationKey: ["success"], mutationFn: root.save })
+            onIsSuccessChanged: if (isSuccess) leave()
+        }
+    }
+
+    Component {
+        id: leavesWithData
+
+        Query {
+            property var leave
+
+            options: ({ queryKey: ["leaves with data"], queryFn: () => "Emma" })
+            onIsSuccessChanged: if (isSuccess) leave()
+        }
     }
 
     Component {
@@ -78,7 +129,7 @@ Item {
 
             // The library calls the app in the middle of the change to the new client.
             function leaveInTheMiddle() {
-                const client = new QueryCore.QueryClient();
+                const client = new QueryCore.QueryClient({ defaultOptions: { mutations: { meta: { isNew: true } } } });
                 const stop = client.getMutationCache().subscribe(event => {
                     if (event.type !== "observerOptionsUpdated") return;
                     stop();
@@ -97,14 +148,15 @@ Item {
                 const stop = middle.getMutationCache().subscribe(event => {
                     if (event.type !== "observerOptionsUpdated") return;
                     stop();
-                    pages.item.client = last;
-                    pages.item.options = { mutationKey: [30], mutationFn: root.save };
+                    page.client = last;
+                    page.options = { mutationKey: [30], mutationFn: root.save };
                 });
+                const page = pages.item;
 
-                pages.item.client = middle;
-                pages.item.options = { mutationKey: [29], mutationFn: root.save };
-                pages.item.mutate("one");
-                pages.item.mutate("two");
+                page.client = middle;
+                page.options = { mutationKey: [29], mutationFn: root.save };
+                page.mutate("one");
+                page.mutate("two");
                 pages.active = false;
             }
 
@@ -148,6 +200,23 @@ Item {
             root.middle.saveAndForget();
             forms.createObject(root).leaveBeforeTheLastChange();
             forms.createObject(root).saveForAShortTime();
+            root.open(leavesWhilePending, page => page.mutateAsync("alone").then(answer => root.answers.push("alone " + answer), error => root.answers.push("alone " + error)));
+            root.open(leavesWhilePending, page => {
+                page.options = { mutationKey: ["queued"], mutationFn: root.save };
+                root.saveAll("queued", page);
+            });
+            root.open(leavesWhilePending, page => {
+                const stop = TanStackQuery.client.getMutationCache().subscribe(event => {
+                    if (event.type !== "added" || event.mutation.options.mutationKey[0] !== "added") return;
+                    stop();
+                    page.leave();
+                });
+
+                page.options = { mutationKey: ["added"], mutationFn: root.save };
+                root.saveAll("added", page);
+            });
+            root.open(leavesAfterSuccess, page => page.mutate("one"));
+            root.open(leavesWithData, () => {});
             gc();
             const query = promises.createObject(root);
             query.promise.then(value => { root.promised = value; });
@@ -169,16 +238,42 @@ Item {
 
         function test_saves_of_a_page_that_goes_away() {
             compare(root.saved.filter(text => text.startsWith("2 ")), ["2 one", "2 two", "2 three"]);
-            tryCompare(root.answers, "length", 1);
-            compare(root.answers, ["two"]);
+            tryVerify(() => root.answers.includes("two"));
+            compare(root.answers.filter(text => text === "two").length, 1);
         }
 
         function test_saves_of_a_page_that_goes_away_in_the_middle_of_a_change() {
             compare(root.saved.filter(text => text.startsWith("10 ")), ["10 one", "10 two"]);
+            verify(root.inTheMiddle.getDefaultOptions().mutations.meta.isNew);
         }
 
         function test_saves_use_the_last_client_and_options() {
             compare(root.saved.filter(text => /^(29|30) /.test(text)), ["30 one", "30 two"]);
+        }
+
+        function test_a_handler_that_removes_the_page_keeps_the_saves() {
+            compare(root.saved.filter(text => text === "pending alone").length, 1);
+            tryVerify(() => root.answers.includes("alone alone"));
+        }
+
+        function test_a_page_that_goes_away_during_a_save_keeps_the_order_data() {
+            return [{ tag: "queued" }, { tag: "added" }];
+        }
+
+        function test_a_page_that_goes_away_during_a_save_keeps_the_order(row) {
+            const expected = ["one", "two", "three"].map(value => row.tag + " " + value);
+
+            tryVerify(() => root.answers.filter(text => text.startsWith(row.tag + " ")).length === 3);
+            compare(root.saved.filter(text => text.startsWith(row.tag + " ")), expected);
+            compare(root.answers.filter(text => text.startsWith(row.tag + " ")), expected);
+        }
+
+        function test_a_page_that_goes_away_after_success_changes_no_result() {
+            const { client } = TanStackQuery;
+
+            tryVerify(() => client.getMutationCache().find({ mutationKey: ["success"] }).state.status === "success");
+            compare(client.getQueryState(["leaves with data"]).status, "success");
+            compare(client.getQueryData(["leaves with data"]), "Emma");
         }
 
         function test_the_cache_forgets_a_save_of_a_page_that_went_away() {

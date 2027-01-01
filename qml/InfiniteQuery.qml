@@ -9,9 +9,9 @@ Query {
     property bool isFetchingNextPage: false
     property bool isFetchingPreviousPage: false
 
-    function fetchNextPage(options) { return internals.call(function (observer) { return observer.fetchNextPage(options); }); }
+    function fetchNextPage(options) { return internals.getAdapter().call("fetchNextPage", [options]); }
 
-    function fetchPreviousPage(options) { return internals.call(function (observer) { return observer.fetchPreviousPage(options); }); }
+    function fetchPreviousPage(options) { return internals.getAdapter().call("fetchPreviousPage", [options]); }
 
-    createObserver: function (client, options) { return new QueryCore.InfiniteQueryObserver(client, options); }
+    observerType: QueryCore.InfiniteQueryObserver
 }

@@ -68,8 +68,8 @@ const results = await Promise.all(
       });
       const output = (await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()])).join("");
       const code = await child.exited;
-      // A binding that reads a missing value gives a warning, and not a failed test.
-      const warnings = output.split("\n").filter((line) => /tanstack-query\/.*(Error|Warning)|TypeError/.test(line));
+      // Qt only gives a warning for a binding that reads a missing value, and for a function of a removed component.
+      const warnings = output.split("\n").filter((line) => /tanstack-query\/.*(Error|Warning)|TypeError|QQmlVMEMetaObject/.test(line));
       const isGood = code === 0 && warnings.length === 0;
 
       console.log(`${isGood ? "PASS" : "FAIL"} ${name}, ${file}: ${/Totals:.*/.exec(output)?.[0] ?? `exit ${code}`}`);

@@ -16,11 +16,11 @@ QtObject {
         function onStateChanged() { root.readVisibility(); }
     }
 
-    // Listens to an observer for `owner`. When Qt destroys `owner`, it sets the property to null. With `Component.onDestruction` of `owner`, this code would run in the middle of a garbage collection when nobody holds `owner`, and Qt 5.15 can stop the app there.
-    property Component subscription: Component {
+    // Tells an adapter about its component, `owner`. When Qt destroys `owner`, it sets the property to null. With `Component.onDestruction` of `owner`, this code would run in the middle of a garbage collection when nobody holds `owner`, and Qt 5.15 can stop the app there.
+    property Component link: Component {
         QtObject {
             property QtObject owner
-            property var release: null
+            property var adapter: null
             // The time of the first change that waits.
             property real since: 0
 
@@ -31,7 +31,7 @@ QtObject {
                     // A call of the app can use the change before this.
                     if (since === 0) return;
                     since = 0;
-                    if (owner) owner.apply();
+                    if (owner) adapter.apply();
                 }
             }
 
@@ -43,39 +43,9 @@ QtObject {
                 Qt.callLater(later.restart);
             }
 
-            function open(client, observer, listener) {
-                if (release) return;
-                var unsubscribe = null;
-
-                release = function () {
-                    try {
-                        // Without this function, an error in code of the app stopped `subscribe` in the middle.
-                        if (unsubscribe) unsubscribe();
-                        else if (observer.destroy) observer.destroy();
-                    } finally {
-                        client.unmount();
-                    }
-                };
-                client.mount();
-                try {
-                    unsubscribe = observer.subscribe(listener);
-                } finally {
-                    if (!unsubscribe) close();
-                }
-                // The app can remove the owner while the library subscribes.
-                if (!owner) close();
-            }
-
-            function close() {
-                var last = release;
-
-                release = null;
-                if (last) last();
-            }
-
             onOwnerChanged: {
                 if (owner) return;
-                close();
+                adapter.close();
                 destroy();
             }
         }
@@ -94,7 +64,13 @@ QtObject {
     }
 
     // Qt 6.12 stops the app when a file gives a singleton to `createObject` by the name of its type.
-    function createSubscription(owner) { return root.subscription.createObject(root, { owner: owner }); }
+    function createAdapter(owner) {
+        var link = root.link.createObject(root, { owner: owner });
+
+        link.adapter = new QueryCore.Adapter(link);
+
+        return link.adapter;
+    }
 
     function readVisibility() {
         QueryCore.focusManager.setFocused(Qt.application.state === Qt.ApplicationActive || Qt.application.state === Qt.ApplicationInactive);

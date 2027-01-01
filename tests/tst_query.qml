@@ -721,10 +721,31 @@ Item {
             query.client = next;
             query.options = { queryKey: ["books"], queryFn: () => { seen.push("asked"); return "books"; } };
             query.refetch().catch(error => { seen.push(error.message); });
+            tryVerify(() => seen.length >= 2);
             wait(100);
             compare(seen, ["opened", "stopped"]);
             query.refetch();
             tryCompare(query, "data", "books");
+        }
+
+        function test_a_cancelled_request_tells_its_listeners_in_their_order() {
+            const seen = [];
+            const late = () => seen.push("removed");
+            const query = createTemporaryObject(queries, root, {
+                options: {
+                    queryKey: ["cancelled"],
+                    queryFn: ({ signal }) => new Promise(() => {
+                        signal.addEventListener("abort", () => { seen.push("first"); signal.removeEventListener("abort", late); });
+                        signal.addEventListener("abort", late);
+                        signal.onabort = () => seen.push("second");
+                        signal.addEventListener("abort", { handleEvent: event => seen.push(event.target.reason.name) });
+                    })
+                }
+            });
+
+            tryCompare(query, "isFetching", true);
+            query.client.cancelQueries({ queryKey: ["cancelled"] });
+            compare(seen, ["first", "second", "AbortError"]);
         }
 
         function test_a_save_that_removes_its_component_happens_once() {
@@ -735,6 +756,7 @@ Item {
             mutation.options = { mutationFn: value => { saved.push(value); return value; } };
             mutation.mutate("one");
             mutation.mutate("two");
+            tryVerify(() => saved.length >= 2);
             wait(100);
             compare(saved, ["one", "two"]);
         }

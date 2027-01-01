@@ -19,10 +19,10 @@
     "TanStackQuery.timer",
     "TanStackQuery.stopTimer",
     "TanStackQuery.mount",
-    "TanStackQuery.subscription",
-    "TanStackQuery.createSubscription",
+    "TanStackQuery.link",
+    "TanStackQuery.createAdapter",
     "TanStackQuery.readVisibility",
-    "Observer.createObserver",
+    "Observer.observerType",
     "Observer.internals"
   ],
   "external": {
