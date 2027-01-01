@@ -527,6 +527,7 @@
   "README#tanstack-query-qml": {
    "text": "72e8b5c054d7",
    "code": {
+    "package.json#devDependencies.\"@tanstack/query-core\"": "13392bc280f7",
     "src/query-core.ts": "a787b06b24cd"
    }
   },
