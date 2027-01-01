@@ -206,7 +206,7 @@
 
     "picocolors": ["picocolors@1.1.1", "", {}, "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA=="],
 
-    "qml-modern-js": ["qml-modern-js@vendor/qml-modern-js-0.1.0.tgz", { "dependencies": { "@babel/core": "7.29.7", "@babel/plugin-transform-arrow-functions": "7.29.7", "@babel/plugin-transform-class-properties": "7.29.7", "@babel/plugin-transform-destructuring": "7.29.7", "@babel/plugin-transform-dotall-regex": "7.29.7", "@babel/plugin-transform-named-capturing-groups-regex": "7.29.7", "@babel/plugin-transform-spread": "7.29.8", "@babel/plugin-transform-unicode-property-regex": "7.29.7", "@babel/plugin-transform-unicode-regex": "7.29.7", "@babel/plugin-transform-unicode-sets-regex": "7.29.7", "core-js-pure": "3.52.0", "esbuild": "0.28.2" }, "peerDependencies": { "zod": "~4.4.0" }, "optionalPeers": ["zod"], "bin": { "qml-modern-js": "./dist/cli.js" } }, "sha512-mXEKJ15bHsjDyTJmKBEx5th7oZTNuFcBM4ImtnQ1FnOXdC96OdIWg/TLmIhey24PzRRNLMr3lwwbqCzzYuztRA=="],
+    "qml-modern-js": ["qml-modern-js@vendor/qml-modern-js-0.1.0.tgz", { "dependencies": { "@babel/core": "7.29.7", "@babel/plugin-transform-arrow-functions": "7.29.7", "@babel/plugin-transform-class-properties": "7.29.7", "@babel/plugin-transform-destructuring": "7.29.7", "@babel/plugin-transform-dotall-regex": "7.29.7", "@babel/plugin-transform-named-capturing-groups-regex": "7.29.7", "@babel/plugin-transform-spread": "7.29.8", "@babel/plugin-transform-unicode-property-regex": "7.29.7", "@babel/plugin-transform-unicode-regex": "7.29.7", "@babel/plugin-transform-unicode-sets-regex": "7.29.7", "core-js-pure": "3.52.0", "esbuild": "0.28.2" }, "peerDependencies": { "zod": "~4.4.0" }, "optionalPeers": ["zod"], "bin": { "qml-modern-js": "./dist/cli.js" } }, "sha512-4iLpvGy78Gao44BlxfwPGOEQGV1cKG3fB2W3hJ835MWHuwJRJRKib9fQtmgndnE0ni/a1u6qOyMofUlBKNshIA=="],
 
     "regenerate": ["regenerate@1.5.0", "", {}, "sha512-1s+CxXjJ71i7LNVy8nYwg47XV4y6lAnOEhsMtSKq3WpmPfhl9LuKlTqKIn/3yUpE8lBz+W+TT88Bxyhnr0U4yw=="],
 
@@ -236,7 +236,7 @@
 
     "update-browserslist-db": ["update-browserslist-db@1.4.1", "", { "dependencies": { "escalade": "^3.2.0", "picocolors": "^1.1.1" }, "peerDependencies": { "browserslist": ">= 4.21.0" }, "bin": { "update-browserslist-db": "cli.js" } }, "sha512-6wmRjs6dnDMdO/Lez70VsBVHFnnKnhH2klppmVds65i3Pf4U93jaxLp789FgG0lJcAdED7bvxPSK5HFDvbMlzQ=="],
 
-    "wiki-check": ["wiki-check@vendor/wiki-check-0.1.0.tgz", { "dependencies": { "marked": "18.4.5", "typescript": "5.9.3" }, "bin": { "wiki-check": "dist/cli.js" } }, "sha512-GjyqSsSJYQWAvlqcU9OBgLXvxftxZ1NMHJVp3K+JUR6/aAjdZ+36SIf8YMaBwaAvXB8amVipHmJIBpzHFXescw=="],
+    "wiki-check": ["wiki-check@vendor/wiki-check-0.1.0.tgz", { "dependencies": { "marked": "18.4.5", "typescript": "5.9.3" }, "bin": { "wiki-check": "dist/cli.js" } }, "sha512-JcUOVEV8t4fETGIcJyqIwSEmLhgxiXHsbjKv1+Z4u4OZ65b9pr1wRhWTRg9Gm+W6vK6yzMh1MhL2bxgl8km+Ng=="],
 
     "yallist": ["yallist@3.1.1", "", {}, "sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g=="],
   }

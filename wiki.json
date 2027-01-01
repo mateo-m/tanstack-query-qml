@@ -22,7 +22,6 @@
     "TanStackQuery.link",
     "TanStackQuery.createAdapter",
     "TanStackQuery.readVisibility",
-    "Internals",
     "Observer.internals"
   ],
   "external": {
@@ -50,6 +49,7 @@
       "query-core.mjs"
     ],
     "QML": [
+      "ListView",
       "onDataChanged"
     ],
     "Node.js": [
